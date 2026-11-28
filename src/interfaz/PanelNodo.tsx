@@ -12,6 +12,7 @@ const CATEGORIA: Record<Categoria, string> = {
   servicio: "Servicio",
   finanzas: "Finanzas",
   estado: "Estado",
+  desconocida: "Sin clasificar (detectada en tu correo)",
 };
 
 const TIPO_ACCION: Record<TipoAccion, string> = {

@@ -76,6 +76,11 @@ src/
 │   ├── Nodo3D.tsx      # nodos, latido, etiquetas y la hoja que cae
 │   ├── Arista3D.tsx    # curvas y paquetes de luz
 │   └── colores.ts      # semáforo neón
+├── escaneo/
+│   ├── mbox.ts         # lector de MBOX por pedazos (solo encabezados)
+│   ├── dominios.ts     # dominio base, marca y país
+│   ├── clasificador.ts # agrupa por empresa y propone hallazgos
+│   └── escaneo.worker.ts
 ├── interfaz/
 │   └── PanelNodo.tsx   # panel con datos, acciones y retención legal
 └── datos/
@@ -88,6 +93,9 @@ src/
 - [x] **Fase 0:** contrato de datos, catálogo semilla (20 entidades), plantillas legales, dataset ficticio y tests
 - [x] **Fase 1:** escena 3D neón (raíces, tronco, copa, paquetes de luz, zoom, panel, hojas que caen)
 - [ ] **Fase 2:** fuentes reales procesadas en el navegador (tu correo, filtraciones)
+  - [x] Lector de MBOX por pedazos en un Web Worker (solo encabezados, ~650 MB/s) — [cómo exportar tu correo](docs/exportar-correo.md)
+  - [x] Clasificador: dominio → empresa del catálogo, tipo de mail, datos probables, enlaces de baja
+  - [ ] Pantalla de revisión, guardado local cifrado, cruce con filtraciones y test de privacidad
 - [ ] **Fase 3:** acciones (bajas, cartas por ley, catálogo de borrado, priorización de filtraciones, seguimiento de plazos)
 - [ ] **Fase 4:** demo de identidad verificable ("soy mayor de 18" sin mostrar el DNI)
 - [ ] **Fase 5:** QA documentado y demo pública

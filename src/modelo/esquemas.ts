@@ -19,6 +19,7 @@ export const Categoria = z.enum([
   "servicio", // servicios que usás a propósito (raíces)
   "finanzas", // bancos, billeteras, informes crediticios
   "estado", // organismos públicos
+  "desconocida", // detectada en tu correo, todavía sin clasificar
 ]);
 export type Categoria = z.infer<typeof Categoria>;
 
@@ -89,7 +90,7 @@ export const Entidad = z
     pasos_borrado: z.array(z.string()).default([]),
     jurisdicciones: z.array(Jurisdiccion).min(1),
     retencion_legal: RetencionLegal,
-    fuente: z.enum(["manual", "jdm", "ia_revisada"]),
+    fuente: z.enum(["manual", "jdm", "ia_revisada", "detectada"]),
     /** false hasta que una persona verifique URLs y pasos. */
     verificado: z.boolean(),
   })
