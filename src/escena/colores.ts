@@ -26,7 +26,7 @@ export const ETIQUETA_ESTADO: Record<EstadoVisual, string> = {
 
 /** Color de cada familia de datos (raíces y hojas). */
 export const COLOR_FAMILIA: Record<Familia, string> = {
-  identidad: "#ff8fd8",
+  identidad: "#d6c8ff",
   contacto: "#6ea8ff",
   finanzas: "#ffd166",
   biometrico: "#ff2bd6",

@@ -19,6 +19,8 @@ export const Categoria = z.enum([
   "servicio", // servicios que usás a propósito (raíces)
   "finanzas", // bancos, billeteras, informes crediticios
   "estado", // organismos públicos
+  "laboral", // procesos de selección, bolsas de trabajo
+  "suscripcion", // newsletters y promociones
   "desconocida", // detectada en tu correo, todavía sin clasificar
 ]);
 export type Categoria = z.infer<typeof Categoria>;
@@ -56,6 +58,7 @@ export const DatoExpuesto = z.enum([
   "foto",
   "datos_financieros",
   "publicaciones",
+  "cv", // currículum y datos laborales
   // Biométricos: no se pueden cambiar como una contraseña.
   "rostro",
   "huella",
@@ -148,6 +151,10 @@ export const Origen = z.enum([
 ]);
 export type Origen = z.infer<typeof Origen>;
 
+/** Tipo de relación con la empresa, deducido de los mails. */
+export const Relacion = z.enum(["cuenta", "compras", "suscripcion", "seguridad", "laboral"]);
+export type Relacion = z.infer<typeof Relacion>;
+
 export const Hallazgo = z.object({
   id,
   identificador_id: id,
@@ -158,6 +165,9 @@ export const Hallazgo = z.object({
   fecha_deteccion: fecha,
   confianza: z.enum(["alta", "media", "baja"]),
   nota: z.string().optional(),
+  relaciones: z.array(Relacion).optional(),
+  /** Fecha del último mail: una cuenta sin actividad hace años es candidata a borrar. */
+  ultima_actividad: fecha.optional(),
 });
 export type Hallazgo = z.infer<typeof Hallazgo>;
 

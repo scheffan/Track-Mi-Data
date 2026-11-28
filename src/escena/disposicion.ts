@@ -2,12 +2,17 @@
  * Calcula dónde va cada nodo en el espacio 3D. Es una función pura (sin Three.js),
  * así que se puede testear y la escena solo la consume.
  *
- *        ramas (empresas) con su follaje (tus datos en cada una)
+ *     ramas (empresas) con su follaje, en filas que se abren desde cada rama gruesa
  *              \    |    /
+ *       ramas gruesas (Finanzas, Suscripciones, Laboral…)
+ *                \  |  /
  *               Internet
- *                  │        ← intermediarios cerca del tronco
+ *                  │
  *   suelo ─────── Vos ───────
  *        raíces (tus datos, agrupados por familia)
+ *
+ * El ángulo que ocupa cada rama gruesa es proporcional a cuántas empresas muestra:
+ * una rama abierta con 100 empresas tiene lugar; las cerradas ocupan poco.
  */
 import type { Arbol, Nodo } from "../modelo/arbol";
 import { ORDEN_FAMILIAS } from "../modelo/datos";
@@ -18,17 +23,17 @@ export const Y_SUELO = 0;
 export const POS_NUCLEO: Vec3 = [0, Y_SUELO, 0];
 export const POS_INTERNET: Vec3 = [0, 5, 0];
 
-const ORDEN_CATEGORIAS = ["finanzas", "estado", "servicio", "cuenta_vieja", "red_social", "articulo", "broker"];
+const ORDEN_CATEGORIAS = [
+  "finanzas", "estado", "servicio", "cuenta_vieja", "red_social", "laboral", "suscripcion", "articulo", "broker", "desconocida",
+];
 const porId = (a: Nodo, b: Nodo) => a.id.localeCompare(b.id);
+const porPrioridad = (a: Nodo, b: Nodo) => b.prioridad - a.prioridad || porId(a, b);
 
-/** Reparte nodos alrededor del eje, en un anillo, en el orden dado. */
-function anillo(nodos: Nodo[], radio: number, y: number, giro: number, pos: Map<string, Vec3>, ondula = 0) {
-  nodos.forEach((n, i) => {
-    const a = giro + (i / Math.max(1, nodos.length)) * Math.PI * 2;
-    const yy = y + (i % 2 === 0 ? 0 : ondula);
-    pos.set(n.id, [Math.cos(a) * radio, yy, Math.sin(a) * radio]);
-  });
-}
+const RADIO_GRUPO = 3.2;
+const Y_GRUPO = 6.2;
+const RADIO_PRIMERA_FILA = 6;
+const SEPARACION_FILAS = 1.4;
+const SEPARACION_RAMAS = 1.15;
 
 /** Puntos repartidos de forma pareja sobre una esfera (espiral de Fibonacci). */
 function fibonacci(k: number, total: number): Vec3 {
@@ -57,25 +62,50 @@ export function disponer(arbol: Arbol): Map<string, Vec3> {
     pos.set(n.id, [Math.cos(a) * radio, y, Math.sin(a) * radio]);
   });
 
-  // Ramas en tres anillos: intermediarios (cerca del tronco), las que diste vos y las que llegaron por terceros.
-  const ordenRama = (a: Nodo, b: Nodo) =>
-    ORDEN_CATEGORIAS.indexOf(a.categoria ?? "") - ORDEN_CATEGORIAS.indexOf(b.categoria ?? "") || porId(a, b);
-  const salientes = new Set(arbol.aristas.filter((a) => a.tipo === "flujo").map((a) => a.desde));
+  // Ramas gruesas: cada una ocupa un ángulo proporcional a las empresas que muestra.
+  const grupos = de("grupo").sort(
+    (a, b) => ORDEN_CATEGORIAS.indexOf(a.categoria ?? "") - ORDEN_CATEGORIAS.indexOf(b.categoria ?? ""),
+  );
   const ramas = de("rama");
-  const intermediarios = ramas.filter((r) => !r.consentida && salientes.has(r.id)).sort(porId);
-  const propias = ramas.filter((r) => r.consentida).sort(ordenRama);
-  const ajenas = ramas.filter((r) => !r.consentida && !salientes.has(r.id)).sort(ordenRama);
-  anillo(intermediarios, 1.7, 6.3, 0.4, pos);
-  anillo(propias, 5.4, 6.6, 0.2, pos, 1.1);
-  anillo(ajenas, 7.6, 9.6, 0.55, pos, 1.2);
+  const ramasDe = new Map(grupos.map((g) => [g.id, ramas.filter((r) => r.grupo === g.id).sort(porPrioridad)]));
+  const peso = (g: Nodo) => 1 + (ramasDe.get(g.id)?.length ?? 0);
+  const pesoTotal = grupos.reduce((s, g) => s + peso(g), 0) || 1;
 
-  // Follaje: las hojas de cada rama forman un racimo hacia afuera y arriba de su rama.
+  let inicio = 0.3;
+  grupos.forEach((g, indice) => {
+    const ancho = (peso(g) / pesoTotal) * Math.PI * 2;
+    const centro = inicio + ancho / 2;
+    // Alturas alternadas para que los nombres de las ramas gruesas vecinas no se pisen.
+    const yGrupo = Y_GRUPO + (indice % 2) * 0.7;
+    pos.set(g.id, [Math.cos(centro) * RADIO_GRUPO, yGrupo, Math.sin(centro) * RADIO_GRUPO]);
+
+    // Empresas en filas que se abren hacia afuera y hacia arriba, las más críticas primero.
+    const lista = ramasDe.get(g.id) ?? [];
+    let i = 0;
+    for (let fila = 0; i < lista.length; fila++) {
+      const radio = RADIO_PRIMERA_FILA + fila * SEPARACION_FILAS;
+      // Se deja media separación libre a cada lado para no pegarse a la rama gruesa vecina.
+      const util = Math.max(0, ancho - SEPARACION_RAMAS / radio);
+      const porFila = Math.max(1, Math.floor((util * radio) / SEPARACION_RAMAS) + 1);
+      const enEstaFila = Math.min(porFila, lista.length - i);
+      for (let k = 0; k < enEstaFila; k++, i++) {
+        const a = enEstaFila === 1 ? centro : centro - util / 2 + (util * k) / (enEstaFila - 1);
+        const y = yGrupo + 1.2 + fila * 0.9 + (k % 2) * 0.25;
+        pos.set(lista[i].id, [Math.cos(a) * radio, y, Math.sin(a) * radio]);
+      }
+    }
+    inicio += ancho;
+  });
+
+  // Follaje: las hojas de cada rama forman un racimo chico, hacia afuera y arriba de su rama.
   for (const rama of ramas) {
-    const [rx, ry, rz] = pos.get(rama.id)!;
+    const p = pos.get(rama.id);
+    if (!p) continue;
+    const [rx, ry, rz] = p;
     const largo = Math.hypot(rx, rz) || 1;
-    const centro: Vec3 = [rx + (rx / largo) * 0.75, ry + 0.55, rz + (rz / largo) * 0.75];
     const hojas = de("hoja").filter((h) => h.entidad_id === rama.id).sort(porId);
-    const radio = 0.42 + hojas.length * 0.05;
+    const radio = 0.26 + hojas.length * 0.03;
+    const centro: Vec3 = [rx + (rx / largo) * (radio + 0.18), ry + 0.3, rz + (rz / largo) * (radio + 0.18)];
     hojas.forEach((h, k) => {
       const [fx, fy, fz] = fibonacci(k, hojas.length);
       pos.set(h.id, [centro[0] + fx * radio, centro[1] + fy * radio, centro[2] + fz * radio]);

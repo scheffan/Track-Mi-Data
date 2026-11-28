@@ -16,20 +16,23 @@ interface Props {
   onSeleccionar: (id: string | null) => void;
   /** Pedidos de cámara que llegan de la interfaz (vistas rápidas, subir y bajar). */
   pedidoCamara: PedidoCamara | null;
+  /** Ramas gruesas abiertas y cuántas empresas muestra cada una. */
+  abiertos: Set<string>;
+  conteo: Map<string, number>;
 }
 
 /** Qué tan cerca se acerca la cámara al elegir cada tipo de nodo. */
-const DISTANCIA_FOCO = { dato: 6, nucleo: 9, tronco: 12, rama: 5.5, hoja: 3.5 } as const;
+const DISTANCIA_FOCO = { dato: 6, nucleo: 9, tronco: 12, grupo: 14, rama: 5.5, hoja: 3.5 } as const;
 
 /** Raíces y hojas: color de su familia de datos. Ramas: estado del pedido. */
 function colorDe(n: Nodo): string {
   if (n.nivel === "nucleo") return COLOR_NUCLEO;
-  if (n.nivel === "tronco") return COLOR_INTERNET;
+  if (n.nivel === "tronco" || n.nivel === "grupo") return COLOR_INTERNET;
   if (n.nivel === "rama") return COLOR_ESTADO[n.estado];
   return COLOR_FAMILIA[n.familia!];
 }
 
-export function Escena({ arbol, seleccion, mostrarEtiquetas, onSeleccionar, pedidoCamara }: Props) {
+export function Escena({ arbol, seleccion, mostrarEtiquetas, onSeleccionar, pedidoCamara, abiertos, conteo }: Props) {
   const posiciones = useMemo(() => disponer(arbol), [arbol]);
   const nodos = useMemo(() => new Map(arbol.nodos.map((n) => [n.id, n])), [arbol]);
   const foco = useMemo(() => relacionados(arbol, seleccion), [arbol, seleccion]);
@@ -97,6 +100,7 @@ export function Escena({ arbol, seleccion, mostrarEtiquetas, onSeleccionar, pedi
             color={colorArista(desde, hasta)}
             resaltada={enFoco}
             atenuada={foco !== null && !enFoco}
+            sinPaquetes={aristas.length > 150 && !enFoco}
           />
         );
       })}
@@ -111,6 +115,8 @@ export function Escena({ arbol, seleccion, mostrarEtiquetas, onSeleccionar, pedi
           atenuado={foco !== null && !foco.has(n.id)}
           mostrarEtiqueta={mostrarEtiquetas && n.nivel !== "hoja"}
           onSeleccionar={onSeleccionar}
+          abierto={abiertos.has(n.id)}
+          conteo={conteo.get(n.id)}
         />
       ))}
 

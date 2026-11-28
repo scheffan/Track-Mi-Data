@@ -12,6 +12,8 @@ interface Props {
   color: string;
   resaltada: boolean;
   atenuada: boolean;
+  /** Con muchas líneas en pantalla, los paquetes de luz se muestran solo en lo resaltado (rendimiento). */
+  sinPaquetes?: boolean;
 }
 
 function lerp(a: Vec3, b: Vec3, t: number): Vec3 {
@@ -25,7 +27,7 @@ function semilla(texto: string): number {
   return (h % 1000) / 1000;
 }
 
-export function Arista3D({ arista, desde, hasta, color, resaltada, atenuada }: Props) {
+export function Arista3D({ arista, desde, hasta, color, resaltada, atenuada, sinPaquetes }: Props) {
   const curva = useMemo(() => {
     // Rama → hoja es un tallo corto y recto; el resto, curvas que se acercan al eje.
     const [c1, c2]: [Vec3, Vec3] =
@@ -66,7 +68,7 @@ export function Arista3D({ arista, desde, hasta, color, resaltada, atenuada }: P
         gapSize={0.2}
         toneMapped={false}
       />
-      {!atenuada && Array.from({ length: cantidad }, (_, i) => (
+      {!atenuada && !sinPaquetes && Array.from({ length: cantidad }, (_, i) => (
         <mesh key={i} ref={(m) => { paquetes.current[i] = m; }}>
           <sphereGeometry args={[0.05, 8, 8]} />
           <meshBasicMaterial color={color} toneMapped={false} />

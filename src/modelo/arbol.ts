@@ -2,6 +2,7 @@
  * Traduce los datos del usuario a la estructura del árbol que dibuja la escena 3D.
  *
  *   raíces (tus datos: DNI, mail, huella…) ──► vos ──► tronco (internet)
+ *        ──► ramas gruesas (una por categoría: Finanzas, Suscripciones, Laboral…)
  *        ──► ramas (empresas que tienen tus datos)
  *              └──► hojas (cada dato tuyo que tiene esa empresa)
  *
@@ -9,10 +10,11 @@
  * La escena 3D solo consume esta salida: si cambia la fuente de datos, el dibujo no se toca.
  */
 import type { Catalogo } from "./catalogo";
-import type { Accion, Categoria, DatoExpuesto, DatosUsuario, Entidad, Origen, TipoAccion } from "./esquemas";
-import { FAMILIA_DE, NOMBRE_DATO, type Familia } from "./datos";
+import type { Accion, Categoria, DatoExpuesto, DatosUsuario, Entidad, Origen, Relacion, TipoAccion } from "./esquemas";
+import { FAMILIA_DE, NOMBRE_CATEGORIA, NOMBRE_DATO, type Familia } from "./datos";
+import { puntaje } from "./prioridad";
 
-export type NivelNodo = "dato" | "nucleo" | "tronco" | "rama" | "hoja";
+export type NivelNodo = "dato" | "nucleo" | "tronco" | "grupo" | "rama" | "hoja";
 
 /** Estado visual de una rama: el estado del pedido a esa empresa. */
 export type EstadoVisual =
@@ -42,6 +44,11 @@ export interface Nodo {
   ramas: string[];
   hallazgo_ids: string[];
   cae: boolean;
+  /** Rama gruesa (categoría) a la que pertenece una rama u hoja. */
+  grupo: string | null;
+  /** Qué tan urgente es ocuparse de esta empresa (ver prioridad.ts). */
+  prioridad: number;
+  relaciones: Relacion[];
 }
 
 export interface Arista {
@@ -62,6 +69,7 @@ export const ID_NUCLEO = "vos";
 export const ID_INTERNET = "internet";
 export const idRaiz = (d: DatoExpuesto) => `dato:${d}`;
 export const idHoja = (entidadId: string, d: DatoExpuesto) => `${entidadId}:${d}`;
+export const idGrupo = (c: Categoria) => `grupo:${c}`;
 
 /** Acciones que, resueltas, sacan el dato de esa entidad. */
 export const ACCIONES_QUE_BORRAN: TipoAccion[] = [
@@ -117,10 +125,17 @@ function nodoBase(id: string, nivel: NivelNodo, etiqueta: string): Nodo {
     ramas: [],
     hallazgo_ids: [],
     cae: false,
+    grupo: null,
+    prioridad: 0,
+    relaciones: [],
   };
 }
 
-export function construirArbol(catalogo: Catalogo, datos: DatosUsuario): Arbol {
+export function construirArbol(
+  catalogo: Catalogo,
+  datos: DatosUsuario,
+  hoy: string = new Date().toISOString().slice(0, 10),
+): Arbol {
   const entidades = new Map(catalogo.entidades.map((e) => [e.id, e]));
   const accionesPorHallazgo = new Map<string, Accion[]>();
   for (const a of datos.acciones) {
@@ -145,6 +160,8 @@ export function construirArbol(catalogo: Catalogo, datos: DatosUsuario): Arbol {
     }
     const estado = estadoVisual(entidad, acciones, datosRama.length, borrados.size);
     const origenes = [...new Set(hallazgos.map((h) => h.origen))];
+    const grupo = idGrupo(entidad.categoria);
+    const prioridad = puntaje(hallazgos, hoy);
 
     ramas.push({
       ...nodoBase(entidadId, "rama", entidad.nombre),
@@ -156,6 +173,9 @@ export function construirArbol(catalogo: Catalogo, datos: DatosUsuario): Arbol {
       datos: datosRama,
       hallazgo_ids: hallazgos.map((h) => h.id),
       cae: estado === "resuelto",
+      grupo,
+      prioridad,
+      relaciones: [...new Set(hallazgos.flatMap((h) => h.relaciones ?? []))],
     });
 
     for (const d of datosRama) {
@@ -169,6 +189,8 @@ export function construirArbol(catalogo: Catalogo, datos: DatosUsuario): Arbol {
         estado: cae ? "resuelto" : estado,
         consentida: origenes.includes("consentido"),
         cae,
+        grupo,
+        prioridad,
       });
 
       const raiz = raices.get(d) ?? {
@@ -181,10 +203,24 @@ export function construirArbol(catalogo: Catalogo, datos: DatosUsuario): Arbol {
     }
   }
 
+  // Ramas gruesas: una por categoría, con la cantidad de empresas que agrupa.
+  const grupos = new Map<string, Nodo>();
+  for (const r of ramas) {
+    const cat = r.categoria!;
+    const g = grupos.get(r.grupo!) ?? { ...nodoBase(r.grupo!, "grupo", NOMBRE_CATEGORIA[cat]), categoria: cat };
+    g.ramas.push(r.id);
+    g.prioridad = Math.max(g.prioridad, r.prioridad);
+    grupos.set(r.grupo!, g);
+  }
+  for (const g of grupos.values()) {
+    g.cae = g.ramas.every((id) => ramas.find((r) => r.id === id)!.cae);
+  }
+
   const nodos: Nodo[] = [
     nodoBase(ID_NUCLEO, "nucleo", "Vos"),
     nodoBase(ID_INTERNET, "tronco", "Internet"),
     ...[...raices.values()],
+    ...grupos.values(),
     ...ramas,
     ...hojas,
   ];
@@ -203,8 +239,9 @@ export function construirArbol(catalogo: Catalogo, datos: DatosUsuario): Arbol {
     agregar(f.entidad_origen_id, f.entidad_destino_id, "flujo", f.certeza);
     conEntrada.add(f.entidad_destino_id);
   }
+  for (const g of grupos.values()) agregar(ID_INTERNET, g.id, "tronco", null);
   for (const r of ramas) {
-    if (!conEntrada.has(r.id)) agregar(ID_INTERNET, r.id, "rama", r.consentida ? null : "probable");
+    if (!conEntrada.has(r.id)) agregar(r.grupo!, r.id, "rama", r.consentida ? null : "probable");
   }
   for (const h of hojas) agregar(h.entidad_id!, h.id, "hoja", null);
 
@@ -231,9 +268,19 @@ export function relacionados(arbol: Arbol, id: string | null): Set<string> | nul
       if (h.dato === nodo.dato) {
         set.add(h.id);
         set.add(h.entidad_id!);
+        set.add(h.grupo!);
+      }
+    }
+  } else if (nodo.nivel === "grupo") {
+    for (const h of hojas) {
+      if (h.grupo === nodo.id) {
+        set.add(h.id);
+        set.add(h.entidad_id!);
+        set.add(idRaiz(h.dato!));
       }
     }
   } else if (nodo.nivel === "rama") {
+    set.add(nodo.grupo!);
     for (const h of hojas) {
       if (h.entidad_id === nodo.id) {
         set.add(h.id);
@@ -242,6 +289,7 @@ export function relacionados(arbol: Arbol, id: string | null): Set<string> | nul
     }
   } else if (nodo.nivel === "hoja") {
     set.add(nodo.entidad_id!);
+    set.add(nodo.grupo!);
     set.add(idRaiz(nodo.dato!));
   }
   return set;

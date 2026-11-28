@@ -163,8 +163,9 @@ describe("Árbol", () => {
     const aristas = new Map(arbol.aristas.map((a) => [a.id, a]));
     expect(aristas.has("tienda-ficticia->broker-demo")).toBe(true);
     expect(aristas.has("broker-demo->spokeo")).toBe(true);
-    expect(aristas.get("internet->mercadopago")!.certeza).toBeNull();
-    expect(aristas.get("internet->google-busqueda")!.certeza).toBe("probable");
+    expect(aristas.get("grupo:finanzas->mercadopago")!.certeza).toBeNull();
+    expect(aristas.get("grupo:articulo->google-busqueda")!.certeza).toBe("probable");
+    expect(aristas.has("internet->grupo:finanzas")).toBe(true);
   });
 
   it("todo el árbol está conectado desde las raíces", () => {

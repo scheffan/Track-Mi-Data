@@ -2,6 +2,7 @@ import type { Catalogo } from "../modelo/catalogo";
 import type { Categoria, DatoExpuesto, DatosUsuario, EstadoAccion, TipoAccion } from "../modelo/esquemas";
 import type { Arbol, Nodo } from "../modelo/arbol";
 import { esBiometrico, NOMBRE_DATO, NOMBRE_FAMILIA } from "../modelo/datos";
+import { nivel } from "../modelo/prioridad";
 import { COLOR_APAGADO, COLOR_ESTADO, COLOR_FAMILIA, ETIQUETA_ESTADO } from "../escena/colores";
 
 const CATEGORIA: Record<Categoria, string> = {
@@ -12,7 +13,9 @@ const CATEGORIA: Record<Categoria, string> = {
   servicio: "Servicio",
   finanzas: "Finanzas",
   estado: "Estado",
-  desconocida: "Sin clasificar (detectada en tu correo)",
+  laboral: "Laboral",
+  suscripcion: "Suscripción",
+  desconocida: "Cuenta o servicio (sin clasificar)",
 };
 
 const TIPO_ACCION: Record<TipoAccion, string> = {
@@ -49,6 +52,9 @@ interface Props {
   /** En "mi árbol" los borrados se marcan a mano y se puede descartar lo que no es tuyo. */
   modo: "demo" | "mio";
   onDescartar?: (entidadId: string) => void;
+  /** Ramas gruesas: si está abierta en el árbol y cómo abrirla o cerrarla. */
+  abierto?: boolean;
+  onAlternarGrupo?: (grupoId: string) => void;
 }
 
 export function PanelNodo(props: Props) {
@@ -68,6 +74,7 @@ export function PanelNodo(props: Props) {
           <p>El tronco: por acá viajan tus datos entre empresas, brokers y filtraciones hasta llegar a cada rama.</p>
         </>
       )}
+      {nodo.nivel === "grupo" && <PanelGrupo {...props} />}
       {nodo.nivel === "dato" && <PanelRaiz {...props} />}
       {nodo.nivel === "rama" && <PanelRama {...props} />}
       {nodo.nivel === "hoja" && <PanelHoja {...props} />}
@@ -79,6 +86,32 @@ function bordeDe(n: Nodo): string {
   if (n.nivel === "rama") return COLOR_ESTADO[n.estado];
   if (n.familia) return COLOR_FAMILIA[n.familia];
   return "var(--cian)";
+}
+
+function PanelGrupo({ nodo, arbol, abierto, onAlternarGrupo, onSeleccionar }: Props) {
+  const ramas = arbol.nodos
+    .filter((n) => n.nivel === "rama" && n.grupo === nodo.id)
+    .sort((a, b) => b.prioridad - a.prioridad);
+  return (
+    <>
+      <p className="subtitulo">Rama gruesa · {ramas.length} empresas</p>
+      <h2>{nodo.etiqueta}</h2>
+      {onAlternarGrupo && (
+        <button className="boton chico" onClick={() => onAlternarGrupo(nodo.id)}>
+          {abierto ? "Cerrar en el árbol" : "Abrir en el árbol"}
+        </button>
+      )}
+      <h3>Empresas, de mayor a menor prioridad</h3>
+      <ul className="lista-links">
+        {ramas.map((r) => (
+          <li key={r.id}>
+            <button className="link" onClick={() => onSeleccionar(r.id)}>{r.etiqueta}</button>{" "}
+            <span className={`prioridad ${nivel(r.prioridad)}`}>{nivel(r.prioridad)}</span>
+          </li>
+        ))}
+      </ul>
+    </>
+  );
 }
 
 function PanelRaiz({ nodo, arbol, catalogo, onSeleccionar }: Props) {
@@ -122,6 +155,9 @@ function PanelRama({ nodo, arbol, catalogo, datos, aviso, onBorrar, onSelecciona
       <h2>{entidad.nombre}</h2>
       <span className="chip" style={{ color: COLOR_ESTADO[nodo.estado], borderColor: COLOR_ESTADO[nodo.estado] }}>
         {ETIQUETA_ESTADO[nodo.estado]}
+      </span>{" "}
+      <span className={`prioridad ${nivel(nodo.prioridad)}`} title={`${nodo.prioridad} puntos`}>
+        prioridad {nivel(nodo.prioridad)}
       </span>
 
       <h3>Sus hojas: tus datos que tiene</h3>

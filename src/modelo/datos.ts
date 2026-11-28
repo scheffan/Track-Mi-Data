@@ -2,7 +2,21 @@
  * Familias de datos personales. Cada raíz del árbol es un tipo de dato,
  * y su familia define el color con el que viaja hasta las hojas.
  */
-import type { DatoExpuesto } from "./esquemas";
+import type { Categoria, DatoExpuesto } from "./esquemas";
+
+/** Nombre de cada rama gruesa del árbol (una por categoría). */
+export const NOMBRE_CATEGORIA: Record<Categoria, string> = {
+  finanzas: "Finanzas",
+  estado: "Estado",
+  servicio: "Servicios",
+  cuenta_vieja: "Cuentas y compras",
+  red_social: "Redes sociales",
+  laboral: "Laboral",
+  suscripcion: "Suscripciones",
+  articulo: "Artículos y búsquedas",
+  broker: "Data brokers",
+  desconocida: "Otras cuentas",
+};
 
 export type Familia = "identidad" | "contacto" | "finanzas" | "biometrico" | "actividad" | "credenciales";
 
@@ -11,6 +25,7 @@ export const FAMILIA_DE: Record<DatoExpuesto, Familia> = {
   dni: "identidad",
   fecha_nacimiento: "identidad",
   foto: "identidad",
+  cv: "identidad",
   email: "contacto",
   telefono: "contacto",
   direccion: "contacto",
@@ -48,6 +63,7 @@ export const NOMBRE_DATO: Record<DatoExpuesto, string> = {
   dni: "DNI",
   fecha_nacimiento: "Fecha de nacimiento",
   foto: "Foto",
+  cv: "CV / datos laborales",
   email: "Mail",
   telefono: "Teléfono",
   direccion: "Domicilio",

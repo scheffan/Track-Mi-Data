@@ -8,11 +8,18 @@
  * Todo esto corre en el navegador. Nada se manda a ningún lado.
  */
 import type { Catalogo } from "../modelo/catalogo";
-import type { DatoExpuesto, Entidad, Hallazgo } from "../modelo/esquemas";
+import type { Categoria, DatoExpuesto, Entidad, Hallazgo, Relacion } from "../modelo/esquemas";
 import type { EncabezadosMensaje } from "./mbox";
 import { CORREO_PERSONAL, dominioBase, marca, paisDeDominio } from "./dominios";
 
-export type TipoMensaje = "bienvenida" | "compra" | "seguridad" | "newsletter" | "otro";
+export type TipoMensaje = "bienvenida" | "compra" | "seguridad" | "newsletter" | "laboral" | "otro";
+
+/** Plataformas de búsqueda de empleo y sistemas de selección: lo que mandan es laboral. */
+const DOMINIOS_LABORALES = [
+  "greenhouse.io", "lever.co", "myworkday.com", "myworkdayjobs.com", "smartrecruiters.com", "bumeran.com.ar",
+  "computrabajo.com", "zonajobs.com.ar", "hiringroom.com", "teamtailor.com", "workable.com", "recruitee.com",
+  "jobvite.com", "icims.com", "successfactors.com", "taleo.net", "getonbrd.com", "indeed.com",
+];
 
 /** Lo que se sabe de cada remitente. Es lo único que sale del lector (sin asuntos completos). */
 export interface Remitente {
@@ -29,6 +36,7 @@ export interface Remitente {
 const PALABRAS: [TipoMensaje, RegExp][] = [
   ["bienvenida", /bienvenid|welcome|confirm(á|a|e)? tu|confirma tu|verific|activ(á|a) tu cuenta|activate your|tu cuenta (fue|ha sido) cread|account (was )?created|registr(o|aste|ation)|sign(ed)? up/i],
   ["compra", /pedido|compra|order|receipt|recibo|factura|invoice|env(í|i)o|shipping|pago (aprobado|recibido)|payment (received|confirmation)|tu ticket/i],
+  ["laboral", /postulaci(ó|o)n|postulaste|entrevista|proceso de selecci(ó|o)n|b(ú|u)squeda laboral|candidat|vacante|empleo|oferta laboral|curr(í|i)cul|\bcv\b|recruit|talent|interview|job application|your application|applied for|career/i],
   ["seguridad", /contrase(ñ|n)a|password|inicio de sesi(ó|o)n|nuevo acceso|sign-?in|log ?in|c(ó|o)digo de (verificaci(ó|o)n|seguridad)|security (code|alert)|2fa|autenticaci(ó|o)n/i],
 ];
 
@@ -61,7 +69,10 @@ export class AgrupadorRemitentes {
       if (!r.ultimo || m.fecha > r.ultimo) r.ultimo = m.fecha;
     }
     if (m.nombre && r.nombres.length < 3 && !r.nombres.includes(m.nombre)) r.nombres.push(m.nombre);
-    for (const t of clasificarMensaje(m.asunto, m.esLista)) r.tipos[t] = (r.tipos[t] ?? 0) + 1;
+    const tipos = clasificarMensaje(m.asunto, m.esLista);
+    const remitenteLaboral = /careers|jobs|talent|recruit|seleccion|rrhh|hiring/i.test(`${m.de.split("@")[0]} ${m.nombre}`);
+    if ((DOMINIOS_LABORALES.includes(base) || remitenteLaboral) && !tipos.includes("laboral")) tipos.push("laboral");
+    for (const t of tipos) r.tipos[t] = (r.tipos[t] ?? 0) + 1;
     for (const e of m.enlacesBaja) if (r.enlacesBaja.length < 3 && !r.enlacesBaja.includes(e)) r.enlacesBaja.push(e);
     if (m.etiquetas.some((e) => /^(spam|correo no deseado)$/i.test(e))) r.esSpam = true;
     this.mapa.set(base, r);
@@ -96,13 +107,38 @@ export function datosProbables(r: Remitente): DatoExpuesto[] {
     datos.add("historial_compras");
     datos.add("direccion");
   }
+  if (r.tipos.laboral) {
+    datos.add("nombre");
+    datos.add("telefono");
+    datos.add("cv");
+  }
   return [...datos];
+}
+
+/** Tipos de relación con la empresa, a partir de los tipos de mail. */
+export function relacionesDe(r: Remitente): Relacion[] {
+  const rel: Relacion[] = [];
+  if (r.tipos.bienvenida) rel.push("cuenta");
+  if (r.tipos.compra) rel.push("compras");
+  if (r.tipos.newsletter) rel.push("suscripcion");
+  if (r.tipos.seguridad) rel.push("seguridad");
+  if (r.tipos.laboral) rel.push("laboral");
+  return rel;
+}
+
+/** Categoría para una empresa que no está en el catálogo, según lo que más te manda. */
+export function categoriaDeducida(r: Remitente): Categoria {
+  if (r.tipos.laboral) return "laboral";
+  const relacionFuerte = r.tipos.bienvenida || r.tipos.compra || r.tipos.seguridad;
+  if (!relacionFuerte && r.tipos.newsletter) return "suscripcion";
+  return "desconocida";
 }
 
 /** Un remitente vale la pena si hay señales de una relación real, no un mail suelto. */
 export function esRelevante(r: Remitente): boolean {
   if (r.esSpam) return false;
-  const senales = (r.tipos.bienvenida ?? 0) + (r.tipos.compra ?? 0) + (r.tipos.seguridad ?? 0) + (r.tipos.newsletter ?? 0);
+  const senales =
+    (r.tipos.bienvenida ?? 0) + (r.tipos.compra ?? 0) + (r.tipos.seguridad ?? 0) + (r.tipos.newsletter ?? 0) + (r.tipos.laboral ?? 0);
   return senales > 0 || r.mensajes >= 3;
 }
 
@@ -131,7 +167,7 @@ export function proponerHallazgos(
     const entidad: Entidad = par?.entidad ?? {
       id: idDeDominio(r.dominio),
       nombre: r.nombres[0] || r.dominio,
-      categoria: "desconocida",
+      categoria: categoriaDeducida(r),
       dominio: r.dominio,
       pais: paisDeDominio(r.dominio),
       contacto_baja: null,
@@ -146,7 +182,7 @@ export function proponerHallazgos(
     if (usadas.has(entidad.id)) continue; // dos dominios de la misma empresa: queda el de más mails
     usadas.add(entidad.id);
 
-    const relacionFuerte = !!(r.tipos.bienvenida || r.tipos.compra || r.tipos.seguridad);
+    const relacionFuerte = !!(r.tipos.bienvenida || r.tipos.compra || r.tipos.seguridad || r.tipos.laboral);
     propuestas.push({
       remitente: r,
       entidad,
@@ -161,6 +197,8 @@ export function proponerHallazgos(
         fecha_deteccion: hoy,
         confianza: par?.confianza === "alta" && relacionFuerte ? "alta" : relacionFuerte || par ? "media" : "baja",
         nota: `${r.mensajes} mails${r.primero ? ` desde ${r.primero}` : ""}`,
+        relaciones: relacionesDe(r),
+        ...(r.ultimo ? { ultima_actividad: r.ultimo } : {}),
       },
     });
   }

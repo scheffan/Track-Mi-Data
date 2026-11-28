@@ -105,6 +105,8 @@ src/
   - [x] Clasificador: dominio → empresa del catálogo, tipo de mail, datos probables, enlaces de baja
   - [x] **Conexión con Gmail desde el navegador** (permiso `gmail.metadata`: solo encabezados; lee las pestañas Notificaciones, Promociones y Social; el árbol crece en vivo; el permiso se revoca al terminar)
   - [x] Mi árbol guardado solo en el navegador, con "descartar" y "borrar mis datos"
+  - [x] Árbol que escala: ramas gruesas por categoría que se abren y cierran, prioridad por empresa, lista con buscador y filtros (estado, relación, tipo de dato, prioridad alta)
+  - [x] Detección de procesos laborales (tienen tu CV aunque no sean suscripciones)
   - [ ] Guardado cifrado, actualización incremental, cruce con filtraciones y test de privacidad automático
 - [ ] **Fase 3:** acciones (bajas, cartas por ley, catálogo de borrado, priorización de filtraciones, seguimiento de plazos)
 - [ ] **Fase 4:** demo de identidad verificable ("soy mayor de 18" sin mostrar el DNI)

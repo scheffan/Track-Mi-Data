@@ -120,3 +120,44 @@ html, body, #root { margin: 0; height: 100%; overflow: hidden; background: var(-
 .barra i { display: block; height: 100%; background: var(--cian); box-shadow: 0 0 10px var(--cian); transition: width 0.3s; }
 
 .escaneo .advertencia { color: #ffe14d; }
+
+.navegador.oculto { display: none; }
+.boton.chico.activo { background: rgba(0, 229, 255, 0.18); }
+
+.explorador {
+  position: absolute; top: 90px; left: 24px; bottom: 80px; width: 360px; z-index: 15;
+  overflow-y: auto; padding: 16px 18px; font-size: 13px;
+  background: rgba(4, 8, 18, 0.9); backdrop-filter: blur(8px); border: 1px solid var(--cian);
+}
+.explorador h2 { margin: 0 0 10px; font-size: 16px; color: #fff; }
+.explorador h3 { margin: 14px 0 6px; font-size: 11px; text-transform: uppercase; letter-spacing: 0.14em; color: var(--tenue); }
+.buscador { width: 100%; font: inherit; font-size: 16px; padding: 9px 10px; background: #071019; color: var(--texto); border: 1px solid #1d4b57; }
+.buscador:focus { outline: none; border-color: var(--cian); box-shadow: 0 0 10px rgba(0, 229, 255, 0.4); }
+.chip-filtro {
+  --c: var(--cian);
+  font: inherit; font-size: 12px; padding: 5px 9px; cursor: pointer; background: transparent;
+  color: var(--c); border: 1px solid color-mix(in srgb, var(--c) 45%, transparent);
+}
+.chip-filtro.activo { background: color-mix(in srgb, var(--c) 22%, transparent); border-color: var(--c); box-shadow: 0 0 8px color-mix(in srgb, var(--c) 50%, transparent); }
+.check { display: flex; align-items: center; gap: 8px; margin-top: 12px; cursor: pointer; }
+.resumen-lista { display: flex; justify-content: space-between; gap: 8px; margin: 14px 0 6px; color: var(--tenue); font-size: 12px; }
+.lista-empresas { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.lista-empresas button {
+  width: 100%; display: grid; grid-template-columns: auto 1fr auto auto; align-items: center; gap: 8px;
+  font: inherit; color: var(--texto); background: transparent; border: 0; border-bottom: 1px solid #10262e;
+  padding: 7px 4px; cursor: pointer; text-align: left;
+}
+.lista-empresas button:hover { background: rgba(0, 229, 255, 0.07); }
+.nombre-empresa { display: flex; flex-direction: column; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nombre-empresa small { color: var(--tenue); font-size: 11px; }
+.puntos-datos { display: inline-flex; gap: 3px; }
+.puntos-datos i { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
+.rombo-estado { width: 8px; height: 8px; transform: rotate(45deg); display: inline-block; }
+.prioridad { font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; padding: 2px 6px; border: 1px solid; }
+.prioridad.alta { color: #ff5c7a; }
+.prioridad.media { color: #ffe14d; }
+.prioridad.baja { color: var(--tenue); }
+
+@media (max-width: 700px) {
+  .explorador { top: auto; left: 0; right: 0; bottom: 0; width: auto; max-height: 60%; }
+}

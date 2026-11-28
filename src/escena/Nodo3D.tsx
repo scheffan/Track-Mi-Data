@@ -15,6 +15,9 @@ interface Props {
   atenuado: boolean;
   mostrarEtiqueta: boolean;
   onSeleccionar: (id: string) => void;
+  /** Ramas gruesas: si están abiertas y cuántas empresas tienen. */
+  abierto?: boolean;
+  conteo?: number;
 }
 
 const GRAVEDAD = 6;
@@ -26,14 +29,17 @@ function radioDe(n: Nodo): number {
       return 0.42;
     case "dato":
       return 0.16 + Math.min(n.ramas.length, 8) * 0.025;
+    case "grupo":
+      return 0.34;
     case "rama":
-      return 0.24;
+      // Las empresas más críticas se ven más grandes.
+      return 0.17 + (Math.min(n.prioridad, 30) / 30) * 0.2;
     case "hoja":
       return 0.1;
   }
 }
 
-export function Nodo3D({ nodo, posicion, color, seleccionado, atenuado, mostrarEtiqueta, onSeleccionar }: Props) {
+export function Nodo3D({ nodo, posicion, color, seleccionado, atenuado, mostrarEtiqueta, onSeleccionar, abierto, conteo }: Props) {
   const grupo = useRef<Group>(null);
   const forma = useRef<Mesh>(null);
   const halo = useRef<MeshBasicMaterial>(null);
@@ -44,6 +50,7 @@ export function Nodo3D({ nodo, posicion, color, seleccionado, atenuado, mostrarE
   const inicial = nodo.cae ? posicionCaida(posicion) : posicion;
 
   const fijo = nodo.nivel === "nucleo" || nodo.nivel === "tronco";
+  const esGrupo = nodo.nivel === "grupo";
   const biometrico = nodo.dato !== null && esBiometrico(nodo.dato);
   const radio = radioDe(nodo);
   const opacidad = nodo.cae ? 0.4 : atenuado ? 0.18 : 1;
@@ -115,19 +122,20 @@ export function Nodo3D({ nodo, posicion, color, seleccionado, atenuado, mostrarE
       <mesh ref={forma}>
         {fijo && <octahedronGeometry args={[radio, 0]} />}
         {nodo.nivel === "rama" && <octahedronGeometry args={[radio, 0]} />}
+        {esGrupo && <icosahedronGeometry args={[radio, 0]} />}
         {nodo.nivel === "dato" && <dodecahedronGeometry args={[radio, 0]} />}
         {nodo.nivel === "hoja" && <sphereGeometry args={[radio, 12, 12]} />}
-        <meshBasicMaterial color={colorFinal} toneMapped={false} wireframe={fijo} transparent opacity={opacidad} />
+        <meshBasicMaterial color={colorFinal} toneMapped={false} wireframe={fijo || (esGrupo && !abierto)} transparent opacity={opacidad} />
       </mesh>
       <mesh>
         <sphereGeometry args={[radio * (biometrico ? 2.6 : 2), 16, 16]} />
         <meshBasicMaterial ref={halo} color={colorHalo} transparent opacity={0.08} toneMapped={false} depthWrite={false} />
       </mesh>
-      {(mostrarEtiqueta || hover || seleccionado || fijo) && !(atenuado && !hover) && (
+      {(mostrarEtiqueta || hover || seleccionado || fijo || esGrupo) && !(atenuado && !hover) && (
         <Html center distanceFactor={14} zIndexRange={[5, 0]} position={[0, radio * 2.6, 0]} style={{ pointerEvents: "none" }}>
           <div className={`etiqueta3d ${nodo.cae ? "caida" : ""}`} style={{ borderColor: colorFinal, color: colorFinal }}>
             {biometrico && nodo.nivel === "dato" ? "⚠ " : ""}
-            {nodo.etiqueta}
+            {esGrupo ? `${abierto ? "−" : "+"} ${nodo.etiqueta} · ${conteo ?? nodo.ramas.length}` : nodo.etiqueta}
           </div>
         </Html>
       )}

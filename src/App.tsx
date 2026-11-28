@@ -12,6 +12,8 @@ import type { PedidoCamara } from "./escena/Camara";
 import type { Vec3 } from "./escena/disposicion";
 import { COLOR_ESTADO, COLOR_FAMILIA, ETIQUETA_ESTADO } from "./escena/colores";
 import { PanelNodo } from "./interfaz/PanelNodo";
+import { Explorador } from "./interfaz/Explorador";
+import { calcularVista, SIN_FILTROS, type Filtros } from "./modelo/vista";
 
 const catalogoDemo = cargarCatalogo(true);
 const catalogoReal = cargarCatalogo(false);
@@ -47,6 +49,9 @@ export default function App() {
   const [aviso, setAviso] = useState<string | null>(null);
   const [pedidoCamara, setPedidoCamara] = useState<PedidoCamara | null>(null);
   const [escaneo, setEscaneo] = useState<EstadoEscaneo | null>(null);
+  const [abiertos, setAbiertos] = useState<Set<string> | null>(null);
+  const [filtros, setFiltros] = useState<Filtros>(SIN_FILTROS);
+  const [explorador, setExplorador] = useState(false);
   const cancelar = useRef(false);
 
   const { catalogo, datos } = useMemo(() => {
@@ -55,18 +60,47 @@ export default function App() {
   }, [modo, miArbol, datosDemoActuales]);
 
   const arbol = useMemo(() => construirArbol(catalogo, datos), [catalogo, datos]);
+  const vista = useMemo(() => calcularVista(arbol, abiertos, filtros), [arbol, abiertos, filtros]);
   const nodo = seleccion ? arbol.nodos.find((n) => n.id === seleccion) ?? null : null;
   const hojas = arbol.nodos.filter((n) => n.nivel === "hoja");
   const caidas = hojas.filter((n) => n.cae).length;
   const empresas = arbol.nodos.filter((n) => n.nivel === "rama").length;
+  const hojasDe = (ramaId: string) => hojas.filter((h) => h.entidad_id === ramaId);
+
+  /** Cambiar de árbol (demo / mío) vuelve a la vista automática. */
+  const cambiarModo = (m: "demo" | "mio") => {
+    setModo(m);
+    setAbiertos(null);
+    setFiltros(SIN_FILTROS);
+    seleccionar(null);
+  };
+
+  const alternarGrupo = (grupoId: string) => {
+    const nuevos = new Set(vista.abiertos);
+    if (nuevos.has(grupoId)) nuevos.delete(grupoId);
+    else nuevos.add(grupoId);
+    setAbiertos(nuevos);
+  };
 
   useEffect(() => {
     if (miArbol) guardarMiArbol(miArbol);
   }, [miArbol]);
 
-  const seleccionar = (id: string | null) => {
+  function seleccionar(id: string | null) {
     setSeleccion(id);
     setAviso(null);
+  }
+
+  /** Al elegir algo: una rama gruesa se abre o cierra; una empresa abre su rama gruesa. */
+  const elegir = (id: string | null) => {
+    seleccionar(id);
+    if (!id) return;
+    const n = arbol.nodos.find((x) => x.id === id);
+    if (!n) return;
+    if (n.nivel === "grupo") alternarGrupo(id);
+    else if ((n.nivel === "rama" || n.nivel === "hoja") && n.grupo && !vista.abiertos.has(n.grupo)) {
+      setAbiertos(new Set([...vista.abiertos, n.grupo]));
+    }
   };
 
   const irA = (v: (typeof VISTAS)[number]) =>
@@ -119,6 +153,7 @@ export default function App() {
       });
       setMiArbol({ ...base, email: r.email, remitentes: r.remitentes });
       setModo("mio");
+      setAbiertos(null);
       if (r.interrumpido) {
         setEscaneo({
           progreso: null,
@@ -142,8 +177,7 @@ export default function App() {
   const borrarMisDatos = () => {
     borrarMiArbol();
     setMiArbol(null);
-    setModo("demo");
-    seleccionar(null);
+    cambiarModo("demo");
   };
 
   const gmailAqui = gmailDisponibleAqui();
@@ -152,14 +186,28 @@ export default function App() {
   return (
     <div className="app">
       <Escena
-        arbol={arbol}
+        arbol={vista.arbol}
         seleccion={seleccion}
         mostrarEtiquetas={mostrarEtiquetas}
-        onSeleccionar={seleccionar}
+        onSeleccionar={elegir}
         pedidoCamara={pedidoCamara}
+        abiertos={vista.abiertos}
+        conteo={vista.conteo}
       />
 
-      <nav className="navegador" aria-label="Moverse por el árbol">
+      {explorador && (
+        <Explorador
+          filtros={filtros}
+          coincidencias={vista.coincidencias}
+          total={empresas}
+          hojasDe={hojasDe}
+          onFiltros={setFiltros}
+          onSeleccionar={elegir}
+          onCerrar={() => setExplorador(false)}
+        />
+      )}
+
+      <nav className={`navegador ${explorador ? "oculto" : ""}`} aria-label="Moverse por el árbol">
         <button className="nav-flecha" onClick={() => mover(PASO_VERTICAL)} aria-label="Subir">▲</button>
         {VISTAS.map((v) => (
           <button key={v.nombre} className="nav-vista" onClick={() => irA(v)}>{v.nombre}</button>
@@ -187,8 +235,8 @@ export default function App() {
       <div className="controles">
         {miArbol && (
           <div className="selector-modo" role="group" aria-label="Qué árbol ver">
-            <button className={modo === "demo" ? "activo" : ""} onClick={() => { setModo("demo"); seleccionar(null); }}>Demo</button>
-            <button className={modo === "mio" ? "activo" : ""} onClick={() => { setModo("mio"); seleccionar(null); }}>Mi árbol</button>
+            <button className={modo === "demo" ? "activo" : ""} onClick={() => cambiarModo("demo")}>Demo</button>
+            <button className={modo === "mio" ? "activo" : ""} onClick={() => cambiarModo("mio")}>Mi árbol</button>
           </div>
         )}
         <button
@@ -198,6 +246,9 @@ export default function App() {
           title={gmailAqui ? "Lee solo encabezados de las pestañas de empresas. El permiso se revoca al terminar." : "Disponible en la versión publicada del sitio"}
         >
           {miArbol ? "Volver a escanear Gmail" : "Armar mi árbol con Gmail"}
+        </button>
+        <button className={`boton chico ${explorador ? "activo" : ""}`} onClick={() => setExplorador((v) => !v)}>
+          Lista y filtros{vista.coincidencias.length !== empresas ? ` (${vista.coincidencias.length})` : ""}
         </button>
         <button className="boton chico" onClick={() => setMostrarEtiquetas((v) => !v)}>
           {mostrarEtiquetas ? "Ocultar nombres" : "Mostrar nombres"}
@@ -269,7 +320,9 @@ export default function App() {
           modo={modo}
           onBorrar={borrar}
           onDescartar={descartar}
-          onSeleccionar={seleccionar}
+          onSeleccionar={elegir}
+          abierto={vista.abiertos.has(nodo.id)}
+          onAlternarGrupo={alternarGrupo}
           onCerrar={() => seleccionar(null)}
         />
       )}
