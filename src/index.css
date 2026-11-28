@@ -1,1 +1,72 @@
-html,body{margin:0;background:#05060a}
+:root {
+  --fondo: #04050b;
+  --cian: #00e5ff;
+  --texto: #c8f7ff;
+  --tenue: #6b8a96;
+  font-family: "JetBrains Mono", "Fira Code", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--texto);
+  background: var(--fondo);
+}
+
+html, body, #root { margin: 0; height: 100%; overflow: hidden; background: var(--fondo); }
+.app { position: fixed; inset: 0; }
+.tenue { color: var(--tenue); }
+
+.titulo { position: absolute; top: 20px; left: 24px; pointer-events: none; }
+.titulo h1 {
+  margin: 0; font-size: 28px; letter-spacing: 0.12em; text-transform: uppercase;
+  color: var(--cian); text-shadow: 0 0 12px var(--cian), 0 0 28px rgba(0, 229, 255, 0.5);
+}
+.titulo p { margin: 6px 0 0; font-size: 13px; }
+.contador { color: #39ff88; text-shadow: 0 0 8px #39ff88; }
+
+.controles { position: absolute; top: 20px; right: 24px; display: flex; gap: 8px; }
+
+.leyenda {
+  position: absolute; bottom: 16px; left: 24px; right: 24px;
+  display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12px; pointer-events: none;
+}
+.leyenda span { display: inline-flex; align-items: center; gap: 6px; }
+.leyenda i { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+
+.boton {
+  font: inherit; color: var(--fondo); background: var(--cian); border: 0;
+  padding: 10px 16px; margin-top: 16px; cursor: pointer; letter-spacing: 0.06em;
+  box-shadow: 0 0 14px rgba(0, 229, 255, 0.6); transition: transform 0.15s;
+}
+.boton:hover { transform: translateY(-1px); box-shadow: 0 0 22px rgba(0, 229, 255, 0.9); }
+.boton.chico {
+  margin: 0; padding: 7px 12px; font-size: 12px; background: transparent;
+  color: var(--cian); border: 1px solid var(--cian);
+}
+
+.panel {
+  position: absolute; top: 90px; right: 24px; width: 330px; max-height: calc(100% - 160px);
+  overflow-y: auto; padding: 18px 20px; font-size: 13px; line-height: 1.5;
+  background: rgba(4, 8, 18, 0.82); backdrop-filter: blur(8px);
+  border: 1px solid var(--cian); box-shadow: 0 0 24px rgba(0, 229, 255, 0.18);
+}
+.panel h2 { margin: 2px 0 10px; font-size: 18px; color: #fff; }
+.panel h3 { margin: 16px 0 6px; font-size: 11px; text-transform: uppercase; letter-spacing: 0.14em; color: var(--tenue); }
+.panel p { margin: 4px 0; }
+.subtitulo { color: var(--tenue); font-size: 11px; }
+.cerrar { position: absolute; top: 8px; right: 10px; background: none; border: 0; color: var(--tenue); font-size: 22px; cursor: pointer; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { display: inline-block; border: 1px solid; padding: 2px 8px; font-size: 12px; }
+.chip.tenue { border-color: #23404a; color: var(--texto); }
+.acciones { margin: 0; padding-left: 18px; }
+.aviso { margin-top: 10px !important; color: #ffe14d; }
+.pie { margin-top: 14px !important; font-size: 11px; }
+
+.etiqueta3d {
+  white-space: nowrap; font-size: 12px; padding: 2px 7px; border: 1px solid;
+  background: rgba(4, 5, 11, 0.75); text-shadow: 0 0 6px currentColor;
+}
+.etiqueta3d.caida { opacity: 0.6; }
+
+@media (max-width: 700px) {
+  .titulo h1 { font-size: 20px; }
+  .controles { top: auto; bottom: 70px; right: 12px; }
+  .panel { top: auto; bottom: 0; right: 0; left: 0; width: auto; max-height: 55%; }
+  .leyenda { display: none; }
+}

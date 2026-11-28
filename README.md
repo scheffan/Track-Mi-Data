@@ -4,7 +4,7 @@
 
 Las raíces son lo que diste a propósito (tu banco, tus apps). El tronco es internet: cesiones entre empresas, data brokers, filtraciones. La copa es donde terminaron tus datos sin que se los dieras. Cada hoja tiene un semáforo y un botón para darte de baja, pedir el borrado o, si no se puede borrar, taparlo. Cuando un borrado se concreta, la hoja cae.
 
-> 🚧 **Estado: fase 0 (contrato de datos).** La escena 3D neón llega en la fase 1.
+> 🚧 **Estado: fase 1 (prototipo 3D con datos ficticios).** Todavía no lee datos reales.
 
 ## Principios
 
@@ -51,7 +51,8 @@ La escena 3D solo consume esa salida: cuando cambia la fuente de datos (demo, tu
 
 ```bash
 npm install
-npm run dev        # vista provisoria con datos ficticios
+npm run dev        # escena 3D con datos ficticios
+npm run build:demo # un único index.html autocontenido para publicar la demo
 npm test           # tests del contrato de datos
 npm run typecheck
 ```
@@ -66,7 +67,16 @@ src/
 │   ├── integridad.ts   # referencias rotas e ids repetidos
 │   ├── plantillas.ts   # completa cartas y calcula vencimientos
 │   ├── arbol.ts        # datos → raíces, tronco y hojas
+│   ├── simulacion.ts   # "simular borrado" de la demo
 │   └── modelo.test.ts
+├── escena/
+│   ├── disposicion.ts  # dónde va cada nodo en 3D (función pura, testeada)
+│   ├── Escena.tsx      # canvas, grilla, estrellas, cámara y resplandor
+│   ├── Nodo3D.tsx      # nodos, latido, etiquetas y la hoja que cae
+│   ├── Arista3D.tsx    # curvas y paquetes de luz
+│   └── colores.ts      # semáforo neón
+├── interfaz/
+│   └── PanelNodo.tsx   # panel con datos, acciones y retención legal
 └── datos/
     ├── catalogo/       # entidades y plantillas (públicas)
     └── ficticio/       # persona y empresas inventadas para la demo
@@ -75,7 +85,7 @@ src/
 ## Roadmap
 
 - [x] **Fase 0:** contrato de datos, catálogo semilla (20 entidades), plantillas legales, dataset ficticio y tests
-- [ ] **Fase 1:** escena 3D neón (raíces, tronco, copa, paquetes de luz, zoom, hojas que caen)
+- [x] **Fase 1:** escena 3D neón (raíces, tronco, copa, paquetes de luz, zoom, panel, hojas que caen)
 - [ ] **Fase 2:** fuentes reales procesadas en el navegador (tu correo, filtraciones)
 - [ ] **Fase 3:** acciones (bajas, cartas por ley, catálogo de borrado, priorización de filtraciones, seguimiento de plazos)
 - [ ] **Fase 4:** demo de identidad verificable ("soy mayor de 18" sin mostrar el DNI)
