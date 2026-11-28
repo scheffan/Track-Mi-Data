@@ -1,0 +1,109 @@
+/**
+ * Lee los encabezados de Gmail directamente desde el navegador con la API oficial.
+ *
+ * - Permiso gmail.metadata: solo encabezados y etiquetas (nunca el cuerpo).
+ * - Con ese permiso Gmail no deja usar el buscador, así que se filtra por etiquetas:
+ *   las pestañas Notificaciones, Promociones y Social, donde están los mails de empresas.
+ *   La pestaña Principal (tus conversaciones personales) no se lee.
+ * - Respeta los límites de velocidad de Google y reintenta con espera si lo frenan.
+ */
+import { mensajeDesdeEncabezados, type EncabezadosMensaje } from "../escaneo/mbox";
+
+const API = "https://gmail.googleapis.com/gmail/v1/users/me";
+const ENCABEZADOS = ["From", "Subject", "Date", "List-Unsubscribe", "List-Id"];
+
+export const CATEGORIAS_GMAIL = ["CATEGORY_UPDATES", "CATEGORY_PROMOTIONS", "CATEGORY_SOCIAL"] as const;
+
+type Pedir = typeof fetch;
+const esperar = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+export class ErrorGmail extends Error {
+  readonly estado: number;
+  constructor(estado: number, mensaje: string) {
+    super(mensaje);
+    this.estado = estado;
+  }
+}
+
+export class ClienteGmail {
+  private readonly token: string;
+  private readonly pedir: Pedir;
+
+  constructor(token: string, pedir: Pedir = fetch.bind(globalThis)) {
+    this.token = token;
+    this.pedir = pedir;
+  }
+
+  /** GET con reintentos: si Google frena por velocidad (429/403 de cuota) o falla (5xx), espera y reintenta. */
+  async get<T>(ruta: string, intentos = 5): Promise<T> {
+    for (let i = 0; ; i++) {
+      const r = await this.pedir(`${API}${ruta}`, { headers: { Authorization: `Bearer ${this.token}` } });
+      if (r.ok) return (await r.json()) as T;
+      const cuerpo = await r.text();
+      const porVelocidad = r.status === 429 || (r.status === 403 && /rate|quota/i.test(cuerpo));
+      if ((porVelocidad || r.status >= 500) && i < intentos - 1) {
+        await esperar(Math.min(16000, 500 * 2 ** i) + Math.random() * 250);
+        continue;
+      }
+      if (r.status === 401) throw new ErrorGmail(401, "El permiso de Google venció. Volvé a conectar.");
+      if (r.status === 403) throw new ErrorGmail(403, "Google no dio acceso. ¿Tu cuenta está agregada como usuario de prueba?");
+      throw new ErrorGmail(r.status, `Gmail respondió ${r.status}`);
+    }
+  }
+
+  async perfil(): Promise<{ emailAddress: string; messagesTotal: number }> {
+    return this.get("/profile");
+  }
+
+  /** Lista ids de mensajes de una etiqueta, de los más nuevos a los más viejos, hasta `maximo`. */
+  async listar(etiqueta: string, maximo: number): Promise<string[]> {
+    const ids: string[] = [];
+    let pagina: string | undefined;
+    do {
+      const params = new URLSearchParams({ labelIds: etiqueta, maxResults: String(Math.min(500, maximo - ids.length)) });
+      if (pagina) params.set("pageToken", pagina);
+      const r = await this.get<{ messages?: { id: string }[]; nextPageToken?: string }>(`/messages?${params}`);
+      for (const m of r.messages ?? []) ids.push(m.id);
+      pagina = r.nextPageToken;
+    } while (pagina && ids.length < maximo);
+    return ids;
+  }
+
+  /** Trae solo los encabezados que necesitamos de un mensaje. */
+  async encabezados(id: string): Promise<EncabezadosMensaje | null> {
+    const params = new URLSearchParams({ format: "metadata", fields: "id,labelIds,payload/headers" });
+    for (const h of ENCABEZADOS) params.append("metadataHeaders", h);
+    const r = await this.get<{ labelIds?: string[]; payload?: { headers?: { name: string; value: string }[] } }>(
+      `/messages/${id}?${params}`,
+    );
+    return convertirMensaje(r.payload?.headers ?? [], r.labelIds ?? []);
+  }
+}
+
+/** Convierte la respuesta de Gmail al mismo formato que usa el lector de archivos. */
+export function convertirMensaje(headers: { name: string; value: string }[], etiquetas: string[]): EncabezadosMensaje | null {
+  const campos = new Map<string, string>();
+  for (const h of headers) {
+    const n = h.name.toLowerCase();
+    if (!campos.has(n)) campos.set(n, h.value);
+  }
+  if (etiquetas.includes("SPAM")) campos.set("x-gmail-labels", "Spam");
+  return mensajeDesdeEncabezados(campos);
+}
+
+/** Ejecuta tareas con un máximo de `simultaneas` a la vez. */
+export async function enParalelo<T>(
+  items: T[],
+  simultaneas: number,
+  tarea: (item: T) => Promise<void>,
+  cancelado: () => boolean = () => false,
+): Promise<void> {
+  let siguiente = 0;
+  const trabajador = async () => {
+    while (siguiente < items.length && !cancelado()) {
+      const item = items[siguiente++];
+      await tarea(item);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(simultaneas, items.length) }, trabajador));
+}

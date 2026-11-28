@@ -100,12 +100,13 @@ export class LectorMbox {
       if (ENCABEZADOS_UTILES.has(nombre) && !campos.has(nombre)) campos.set(nombre, l.slice(i + 1).trim());
     }
     this.lineas = [];
-    const m = armarMensaje(campos);
+    const m = mensajeDesdeEncabezados(campos);
     if (m) this.alEncontrar(m);
   }
 }
 
-function armarMensaje(campos: Map<string, string>): EncabezadosMensaje | null {
+/** Arma el mensaje a partir de sus encabezados (nombre en minúsculas → valor). Lo usan el lector MBOX y Gmail. */
+export function mensajeDesdeEncabezados(campos: Map<string, string>): EncabezadosMensaje | null {
   const { direccion, nombre } = parsearDireccion(decodificarMime(campos.get("from") ?? ""));
   const arroba = direccion.lastIndexOf("@");
   if (arroba < 1) return null;

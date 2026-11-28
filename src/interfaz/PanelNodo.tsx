@@ -46,6 +46,9 @@ interface Props {
   onBorrar: (entidadId: string, soloDatos?: DatoExpuesto[]) => void;
   onSeleccionar: (id: string) => void;
   onCerrar: () => void;
+  /** En "mi árbol" los borrados se marcan a mano y se puede descartar lo que no es tuyo. */
+  modo: "demo" | "mio";
+  onDescartar?: (entidadId: string) => void;
 }
 
 export function PanelNodo(props: Props) {
@@ -103,7 +106,8 @@ function PanelRaiz({ nodo, arbol, catalogo, onSeleccionar }: Props) {
   );
 }
 
-function PanelRama({ nodo, arbol, catalogo, datos, aviso, onBorrar, onSeleccionar }: Props) {
+function PanelRama({ nodo, arbol, catalogo, datos, aviso, onBorrar, onSeleccionar, modo, onDescartar }: Props) {
+  const hallazgo = datos.hallazgos.find((h) => nodo.hallazgo_ids.includes(h.id));
   const entidad = catalogo.entidades.find((e) => e.id === nodo.entidad_id)!;
   const acciones = datos.acciones.filter((a) => nodo.hallazgo_ids.includes(a.hallazgo_id));
   const hojas = arbol.nodos.filter((n) => n.nivel === "hoja" && n.entidad_id === nodo.id);
@@ -167,9 +171,23 @@ function PanelRama({ nodo, arbol, catalogo, datos, aviso, onBorrar, onSelecciona
         </>
       )}
 
+      {hallazgo?.fuente_deteccion === "correo" && (
+        <>
+          <h3>Cómo lo detectamos</h3>
+          <p>
+            Por tus mails ({hallazgo.nota}). Confianza <strong>{hallazgo.confianza}</strong>: los datos son deducidos, revisalos.
+          </p>
+        </>
+      )}
+
       {puedeBorrar && quedan.length > 0 && (
         <button className="boton" onClick={() => onBorrar(entidad.id)}>
-          Simular borrado de todo
+          {modo === "demo" ? "Simular borrado de todo" : "Marcar todo como borrado"}
+        </button>
+      )}
+      {modo === "mio" && onDescartar && (
+        <button className="boton chico secundario" onClick={() => onDescartar(entidad.id)}>
+          No es mío: descartar
         </button>
       )}
       {aviso && <p className="aviso">{aviso}</p>}
@@ -178,7 +196,7 @@ function PanelRama({ nodo, arbol, catalogo, datos, aviso, onBorrar, onSelecciona
   );
 }
 
-function PanelHoja({ nodo, catalogo, aviso, onBorrar, onSeleccionar }: Props) {
+function PanelHoja({ nodo, catalogo, aviso, onBorrar, onSeleccionar, modo }: Props) {
   const entidad = catalogo.entidades.find((e) => e.id === nodo.entidad_id)!;
   const dato = nodo.dato!;
   return (
@@ -201,7 +219,7 @@ function PanelHoja({ nodo, catalogo, aviso, onBorrar, onSeleccionar }: Props) {
       ) : (
         !nodo.cae && (
           <button className="boton" onClick={() => onBorrar(entidad.id, [dato])}>
-            Simular borrado de esta hoja
+            {modo === "demo" ? "Simular borrado de esta hoja" : "Marcar esta hoja como borrada"}
           </button>
         )
       )}

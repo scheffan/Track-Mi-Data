@@ -14,6 +14,14 @@ Las **raíces** son tus datos: nombre, DNI, mail, domicilio, datos bancarios, bi
 4. **Sin promesas imposibles.** No existe un botón de "borrar todo": hay datos que la ley obliga a guardar, copias de respaldo y filtraciones que ya circulan. Track-Mi-Data te muestra con honestidad qué se puede borrar, qué no y cuándo vence.
 5. **Solo tus datos.** Antes de mostrar o actuar, verificás que el mail o el teléfono son tuyos.
 
+## Cómo se conecta tu Gmail (y por qué es seguro)
+
+- La conexión se hace **desde tu navegador directo a Google**: no hay servidor de Track-Mi-Data en el medio.
+- El permiso pedido es `gmail.metadata`: encabezados y etiquetas, **nunca el cuerpo ni los adjuntos**.
+- Se leen solo las pestañas donde Gmail pone los mails de empresas (Notificaciones, Promociones y Social). La pestaña Principal no se toca.
+- El token vive en memoria y **se revoca automáticamente** al terminar el escaneo.
+- Tu árbol queda guardado solo en tu navegador. "Borrar mis datos" lo elimina.
+
 ## Modelo de datos
 
 Dos capas separadas, validadas con [Zod](https://zod.dev) en [`src/modelo/esquemas.ts`](src/modelo/esquemas.ts):
@@ -95,7 +103,9 @@ src/
 - [ ] **Fase 2:** fuentes reales procesadas en el navegador (tu correo, filtraciones)
   - [x] Lector de MBOX por pedazos en un Web Worker (solo encabezados, ~650 MB/s) — [cómo exportar tu correo](docs/exportar-correo.md)
   - [x] Clasificador: dominio → empresa del catálogo, tipo de mail, datos probables, enlaces de baja
-  - [ ] Pantalla de revisión, guardado local cifrado, cruce con filtraciones y test de privacidad
+  - [x] **Conexión con Gmail desde el navegador** (permiso `gmail.metadata`: solo encabezados; lee las pestañas Notificaciones, Promociones y Social; el árbol crece en vivo; el permiso se revoca al terminar)
+  - [x] Mi árbol guardado solo en el navegador, con "descartar" y "borrar mis datos"
+  - [ ] Guardado cifrado, actualización incremental, cruce con filtraciones y test de privacidad automático
 - [ ] **Fase 3:** acciones (bajas, cartas por ley, catálogo de borrado, priorización de filtraciones, seguimiento de plazos)
 - [ ] **Fase 4:** demo de identidad verificable ("soy mayor de 18" sin mostrar el DNI)
 - [ ] **Fase 5:** QA documentado y demo pública

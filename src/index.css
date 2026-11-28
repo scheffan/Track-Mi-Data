@@ -98,3 +98,23 @@ html, body, #root { margin: 0; height: 100%; overflow: hidden; background: var(-
   .panel { top: auto; bottom: 0; right: 0; left: 0; width: auto; max-height: 55%; }
   .leyenda { display: none; }
 }
+
+.controles { flex-wrap: wrap; justify-content: flex-end; max-width: 60vw; }
+.boton.chico.principal { background: var(--cian); color: var(--fondo); border-color: var(--cian); }
+.boton.chico.peligro { color: #ff5c7a; border-color: #ff5c7a; }
+.boton.chico.secundario { margin-top: 10px; display: block; }
+.boton:disabled { opacity: 0.45; cursor: not-allowed; transform: none; box-shadow: none; }
+.selector-modo { display: inline-flex; border: 1px solid var(--cian); }
+.selector-modo button { font: inherit; font-size: 12px; background: transparent; color: var(--cian); border: 0; padding: 7px 12px; cursor: pointer; }
+.selector-modo button.activo { background: var(--cian); color: var(--fondo); }
+
+.escaneo {
+  position: absolute; left: 50%; bottom: 84px; transform: translateX(-50%);
+  width: min(520px, calc(100% - 32px)); padding: 14px 18px; font-size: 13px;
+  background: rgba(4, 8, 18, 0.9); border: 1px solid var(--cian); box-shadow: 0 0 24px rgba(0, 229, 255, 0.25);
+}
+.escaneo p { margin: 4px 0; }
+.escaneo .error { color: #ff5c7a; }
+.escaneo .boton { margin-top: 8px; }
+.barra { height: 6px; background: #0b2730; margin: 8px 0; }
+.barra i { display: block; height: 100%; background: var(--cian); box-shadow: 0 0 10px var(--cian); transition: width 0.3s; }

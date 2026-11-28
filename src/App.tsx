@@ -1,17 +1,23 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { cargarCatalogo, cargarDatasetFicticio } from "./modelo/catalogo";
 import { construirArbol, type EstadoVisual } from "./modelo/arbol";
 import type { DatoExpuesto } from "./modelo/esquemas";
 import { NOMBRE_FAMILIA, ORDEN_FAMILIAS } from "./modelo/datos";
 import { simularBorrado } from "./modelo/simulacion";
+import { armarMiArbol, borrarMiArbol, cargarMiArbol, guardarMiArbol, type MiArbolGuardado } from "./modelo/miArbol";
+import { escanearGmail, type ProgresoGmail } from "./conexiones/escaneoGmail";
+import { gmailDisponibleAqui } from "./config";
 import { Escena } from "./escena/Escena";
 import type { PedidoCamara } from "./escena/Camara";
 import type { Vec3 } from "./escena/disposicion";
 import { COLOR_ESTADO, COLOR_FAMILIA, ETIQUETA_ESTADO } from "./escena/colores";
 import { PanelNodo } from "./interfaz/PanelNodo";
 
-const catalogo = cargarCatalogo(true);
-const datosIniciales = cargarDatasetFicticio();
+const catalogoDemo = cargarCatalogo(true);
+const catalogoReal = cargarCatalogo(false);
+const datosDemo = cargarDatasetFicticio();
+const hoy = () => new Date().toISOString().slice(0, 10);
+
 /** Vistas rápidas: a dónde mira la cámara y desde qué distancia. */
 const VISTAS: { nombre: string; objetivo: Vec3; distancia: number; altura?: number }[] = [
   { nombre: "Copa", objetivo: [0, 8.5, 0], distancia: 15, altura: 4 },
@@ -20,21 +26,51 @@ const VISTAS: { nombre: string; objetivo: Vec3; distancia: number; altura?: numb
   { nombre: "Todo", objetivo: [0, 4.5, 0], distancia: 26 },
 ];
 const PASO_VERTICAL = 1.5;
+/** Mails por pestaña de Gmail en un escaneo (de los más nuevos a los más viejos). */
+const MAILS_POR_PESTANIA = 1500;
 
 const ESTADOS: EstadoVisual[] = ["sin_accion", "en_proceso", "vencido", "retenido", "parcial", "asegurado", "rechazado"];
 
+interface EstadoEscaneo {
+  progreso: ProgresoGmail | null;
+  error: string | null;
+}
+
 export default function App() {
-  const [datos, setDatos] = useState(datosIniciales);
+  const [miArbol, setMiArbol] = useState<MiArbolGuardado | null>(() => cargarMiArbol());
+  const [modo, setModo] = useState<"demo" | "mio">(() => (cargarMiArbol() ? "mio" : "demo"));
+  const [datosDemoActuales, setDatosDemo] = useState(datosDemo);
   const [seleccion, setSeleccion] = useState<string | null>(null);
   const [mostrarEtiquetas, setMostrarEtiquetas] = useState(false);
   const [aviso, setAviso] = useState<string | null>(null);
   const [pedidoCamara, setPedidoCamara] = useState<PedidoCamara | null>(null);
+  const [escaneo, setEscaneo] = useState<EstadoEscaneo | null>(null);
+  const cancelar = useRef(false);
+
+  const { catalogo, datos } = useMemo(() => {
+    if (modo === "mio" && miArbol) return armarMiArbol(miArbol, catalogoReal);
+    return { catalogo: catalogoDemo, datos: datosDemoActuales };
+  }, [modo, miArbol, datosDemoActuales]);
+
+  const arbol = useMemo(() => construirArbol(catalogo, datos), [catalogo, datos]);
+  const nodo = seleccion ? arbol.nodos.find((n) => n.id === seleccion) ?? null : null;
+  const hojas = arbol.nodos.filter((n) => n.nivel === "hoja");
+  const caidas = hojas.filter((n) => n.cae).length;
+  const empresas = arbol.nodos.filter((n) => n.nivel === "rama").length;
+
+  useEffect(() => {
+    if (miArbol) guardarMiArbol(miArbol);
+  }, [miArbol]);
+
+  const seleccionar = (id: string | null) => {
+    setSeleccion(id);
+    setAviso(null);
+  };
 
   const irA = (v: (typeof VISTAS)[number]) =>
     setPedidoCamara({ n: Date.now(), tipo: "ir", objetivo: v.objetivo, distancia: v.distancia, altura: v.altura });
   const mover = (dy: number) => setPedidoCamara({ n: Date.now(), tipo: "mover", dy });
 
-  // Flechas ↑ ↓ (o W / S) para subir y bajar por el árbol.
   useEffect(() => {
     const alApretar = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLInputElement) return;
@@ -45,25 +81,57 @@ export default function App() {
     return () => window.removeEventListener("keydown", alApretar);
   }, []);
 
-  const arbol = useMemo(() => construirArbol(catalogo, datos), [datos]);
-  const nodo = seleccion ? arbol.nodos.find((n) => n.id === seleccion) ?? null : null;
-  const hojas = arbol.nodos.filter((n) => n.nivel === "hoja");
-  const caidas = hojas.filter((n) => n.cae).length;
-
-  const seleccionar = (id: string | null) => {
-    setSeleccion(id);
-    setAviso(null);
+  const borrar = (entidadId: string, soloDatos?: DatoExpuesto[]) => {
+    const r = simularBorrado(catalogo, datos, entidadId, hoy(), soloDatos);
+    if (!r.ok) return setAviso(r.motivo);
+    if (modo === "mio" && miArbol) setMiArbol({ ...miArbol, acciones: r.datos.acciones });
+    else setDatosDemo(r.datos);
+    setAviso(soloDatos ? "Hoja marcada como borrada." : "Todo el follaje marcado como borrado.");
   };
 
-  const borrar = (entidadId: string, soloDatos?: DatoExpuesto[]) => {
-    const r = simularBorrado(catalogo, datos, entidadId, new Date().toISOString().slice(0, 10), soloDatos);
-    if (r.ok) {
-      setDatos(r.datos);
-      setAviso(soloDatos ? "Hoja borrada: mirá cómo cae." : "Borrado completo: cae todo el follaje.");
-    } else {
-      setAviso(r.motivo);
+  const descartar = (entidadId: string) => {
+    if (!miArbol) return;
+    setMiArbol({ ...miArbol, descartadas: [...miArbol.descartadas, entidadId] });
+    seleccionar(null);
+  };
+
+  const conectarGmail = async () => {
+    cancelar.current = false;
+    setEscaneo({ progreso: null, error: null });
+    seleccionar(null);
+    const base: Omit<MiArbolGuardado, "email" | "remitentes"> = {
+      version: 1,
+      fecha: hoy(),
+      descartadas: miArbol?.descartadas ?? [],
+      acciones: miArbol?.acciones ?? [],
+    };
+    try {
+      const r = await escanearGmail({
+        porCategoria: MAILS_POR_PESTANIA,
+        cancelado: () => cancelar.current,
+        alProgresar: (p) => setEscaneo({ progreso: p, error: null }),
+        alActualizar: (email, remitentes) => {
+          setMiArbol({ ...base, email, remitentes });
+          setModo("mio");
+        },
+      });
+      setMiArbol({ ...base, email: r.email, remitentes: r.remitentes });
+      setModo("mio");
+      setEscaneo(null);
+    } catch (e) {
+      setEscaneo({ progreso: null, error: e instanceof Error ? e.message : String(e) });
     }
   };
+
+  const borrarMisDatos = () => {
+    borrarMiArbol();
+    setMiArbol(null);
+    setModo("demo");
+    seleccionar(null);
+  };
+
+  const gmailAqui = gmailDisponibleAqui();
+  const p = escaneo?.progreso;
 
   return (
     <div className="app">
@@ -88,24 +156,70 @@ export default function App() {
 
       <header className="titulo">
         <h1>Track-Mi-Data</h1>
-        <p>Dónde están tus datos y cómo llegaron ahí · <span className="tenue">demo con datos ficticios</span></p>
-        <p className="contador">{caidas} de {hojas.length} copias de tus datos borradas</p>
+        {modo === "demo" ? (
+          <p>Dónde están tus datos y cómo llegaron ahí · <span className="tenue">demo con datos ficticios</span></p>
+        ) : (
+          <p>
+            El árbol de <strong>{miArbol?.email}</strong> · <span className="tenue">guardado solo en este navegador</span>
+          </p>
+        )}
+        <p className="contador">
+          {empresas} empresas · {caidas} de {hojas.length} copias de tus datos borradas
+        </p>
       </header>
 
       <div className="controles">
+        {miArbol && (
+          <div className="selector-modo" role="group" aria-label="Qué árbol ver">
+            <button className={modo === "demo" ? "activo" : ""} onClick={() => { setModo("demo"); seleccionar(null); }}>Demo</button>
+            <button className={modo === "mio" ? "activo" : ""} onClick={() => { setModo("mio"); seleccionar(null); }}>Mi árbol</button>
+          </div>
+        )}
+        <button
+          className="boton chico principal"
+          onClick={conectarGmail}
+          disabled={!gmailAqui || !!(escaneo && !escaneo.error)}
+          title={gmailAqui ? "Lee solo encabezados de las pestañas de empresas. El permiso se revoca al terminar." : "Disponible en la versión publicada del sitio"}
+        >
+          {miArbol ? "Volver a escanear Gmail" : "Armar mi árbol con Gmail"}
+        </button>
         <button className="boton chico" onClick={() => setMostrarEtiquetas((v) => !v)}>
           {mostrarEtiquetas ? "Ocultar nombres" : "Mostrar nombres"}
         </button>
-        <button
-          className="boton chico"
-          onClick={() => {
-            setDatos(datosIniciales);
-            seleccionar(null);
-          }}
-        >
-          Reiniciar demo
-        </button>
+        {modo === "demo" ? (
+          <button className="boton chico" onClick={() => { setDatosDemo(datosDemo); seleccionar(null); }}>Reiniciar demo</button>
+        ) : (
+          <button className="boton chico peligro" onClick={borrarMisDatos}>Borrar mis datos</button>
+        )}
       </div>
+
+      {escaneo && (
+        <div className="escaneo" role="status" aria-live="polite">
+          {escaneo.error ? (
+            <>
+              <p className="error">{escaneo.error}</p>
+              <button className="boton chico" onClick={() => setEscaneo(null)}>Cerrar</button>
+            </>
+          ) : (
+            <>
+              <p>
+                {!p || p.etapa === "permiso"
+                  ? "Esperando tu permiso en la ventana de Google…"
+                  : p.etapa === "listando"
+                    ? "Buscando mails en Notificaciones, Promociones y Social…"
+                    : p.etapa === "cerrando"
+                      ? "Listo. Revocando el permiso de Google…"
+                      : `Leyendo encabezados: ${p.leidos.toLocaleString("es-AR")} de ${p.total.toLocaleString("es-AR")} mails · ${p.empresas} empresas`}
+              </p>
+              {p?.etapa === "leyendo" && (
+                <div className="barra"><i style={{ width: `${(p.leidos / Math.max(1, p.total)) * 100}%` }} /></div>
+              )}
+              <p className="tenue">Solo encabezados (remitente, asunto y fecha). Tu pestaña Principal no se lee.</p>
+              <button className="boton chico" onClick={() => (cancelar.current = true)}>Detener</button>
+            </>
+          )}
+        </div>
+      )}
 
       <footer className="leyenda">
         <div>
@@ -136,7 +250,9 @@ export default function App() {
           catalogo={catalogo}
           datos={datos}
           aviso={aviso}
+          modo={modo}
           onBorrar={borrar}
+          onDescartar={descartar}
           onSeleccionar={seleccionar}
           onCerrar={() => seleccionar(null)}
         />
