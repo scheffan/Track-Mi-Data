@@ -1,0 +1,470 @@
+[
+  {
+    "id": "spokeo",
+    "nombre": "Spokeo",
+    "categoria": "broker",
+    "dominio": "spokeo.com",
+    "pais": "US",
+    "contacto_baja": "Formulario de opt-out en su sitio",
+    "url_borrado": null,
+    "dificultad": "media",
+    "pasos_borrado": [
+      "Buscar el propio perfil en el sitio",
+      "Completar el formulario de opt-out con la URL del perfil",
+      "Confirmar el pedido desde el mail",
+      "Volver a revisar en 45 días: los brokers suelen republicar"
+    ],
+    "jurisdicciones": [
+      "US_CCPA"
+    ],
+    "retencion_legal": {
+      "aplica": false
+    },
+    "fuente": "manual",
+    "verificado": false
+  },
+  {
+    "id": "beenverified",
+    "nombre": "BeenVerified",
+    "categoria": "broker",
+    "dominio": "beenverified.com",
+    "pais": "US",
+    "contacto_baja": "Formulario de opt-out en su sitio",
+    "url_borrado": null,
+    "dificultad": "media",
+    "pasos_borrado": [
+      "Buscar el propio perfil en el sitio",
+      "Completar el formulario de opt-out con la URL del perfil",
+      "Confirmar el pedido desde el mail",
+      "Volver a revisar en 45 días: los brokers suelen republicar"
+    ],
+    "jurisdicciones": [
+      "US_CCPA"
+    ],
+    "retencion_legal": {
+      "aplica": false
+    },
+    "fuente": "manual",
+    "verificado": false
+  },
+  {
+    "id": "whitepages",
+    "nombre": "Whitepages",
+    "categoria": "broker",
+    "dominio": "whitepages.com",
+    "pais": "US",
+    "contacto_baja": "Formulario de opt-out en su sitio",
+    "url_borrado": null,
+    "dificultad": "media",
+    "pasos_borrado": [
+      "Buscar el propio perfil en el sitio",
+      "Completar el formulario de opt-out con la URL del perfil",
+      "Confirmar el pedido desde el mail",
+      "Volver a revisar en 45 días: los brokers suelen republicar"
+    ],
+    "jurisdicciones": [
+      "US_CCPA"
+    ],
+    "retencion_legal": {
+      "aplica": false
+    },
+    "fuente": "manual",
+    "verificado": false
+  },
+  {
+    "id": "mylife",
+    "nombre": "MyLife",
+    "categoria": "broker",
+    "dominio": "mylife.com",
+    "pais": "US",
+    "contacto_baja": "Formulario de opt-out en su sitio",
+    "url_borrado": null,
+    "dificultad": "dificil",
+    "pasos_borrado": [
+      "Buscar el propio perfil en el sitio",
+      "Completar el formulario de opt-out con la URL del perfil",
+      "Confirmar el pedido desde el mail",
+      "Volver a revisar en 45 días: los brokers suelen republicar"
+    ],
+    "jurisdicciones": [
+      "US_CCPA"
+    ],
+    "retencion_legal": {
+      "aplica": false
+    },
+    "fuente": "manual",
+    "verificado": false
+  },
+  {
+    "id": "facebook",
+    "nombre": "Facebook",
+    "categoria": "red_social",
+    "dominio": "facebook.com",
+    "pais": "US",
+    "contacto_baja": "Configuración de la cuenta",
+    "url_borrado": null,
+    "dificultad": "media",
+    "pasos_borrado": [
+      "Iniciar sesión en la cuenta",
+      "Buscar la opción de ELIMINAR la cuenta (no desactivar)",
+      "Descargar una copia de los datos si se quieren conservar",
+      "Confirmar el borrado y guardar el comprobante"
+    ],
+    "jurisdicciones": [
+      "AR_25326",
+      "UE_GDPR"
+    ],
+    "retencion_legal": {
+      "aplica": false
+    },
+    "fuente": "manual",
+    "verificado": false
+  },
+  {
+    "id": "instagram",
+    "nombre": "Instagram",
+    "categoria": "red_social",
+    "dominio": "instagram.com",
+    "pais": "US",
+    "contacto_baja": "Configuración de la cuenta",
+    "url_borrado": null,
+    "dificultad": "media",
+    "pasos_borrado": [
+      "Iniciar sesión en la cuenta",
+      "Buscar la opción de ELIMINAR la cuenta (no desactivar)",
+      "Descargar una copia de los datos si se quieren conservar",
+      "Confirmar el borrado y guardar el comprobante"
+    ],
+    "jurisdicciones": [
+      "AR_25326",
+      "UE_GDPR"
+    ],
+    "retencion_legal": {
+      "aplica": false
+    },
+    "fuente": "manual",
+    "verificado": false
+  },
+  {
+    "id": "tiktok",
+    "nombre": "TikTok",
+    "categoria": "red_social",
+    "dominio": "tiktok.com",
+    "pais": "SG",
+    "contacto_baja": "Configuración de la cuenta",
+    "url_borrado": null,
+    "dificultad": "media",
+    "pasos_borrado": [
+      "Iniciar sesión en la cuenta",
+      "Buscar la opción de ELIMINAR la cuenta (no desactivar)",
+      "Descargar una copia de los datos si se quieren conservar",
+      "Confirmar el borrado y guardar el comprobante"
+    ],
+    "jurisdicciones": [
+      "AR_25326",
+      "UE_GDPR"
+    ],
+    "retencion_legal": {
+      "aplica": false
+    },
+    "fuente": "manual",
+    "verificado": false
+  },
+  {
+    "id": "x",
+    "nombre": "X (ex Twitter)",
+    "categoria": "red_social",
+    "dominio": "x.com",
+    "pais": "US",
+    "contacto_baja": "Configuración de la cuenta",
+    "url_borrado": null,
+    "dificultad": "media",
+    "pasos_borrado": [
+      "Iniciar sesión en la cuenta",
+      "Buscar la opción de ELIMINAR la cuenta (no desactivar)",
+      "Descargar una copia de los datos si se quieren conservar",
+      "Confirmar el borrado y guardar el comprobante"
+    ],
+    "jurisdicciones": [
+      "AR_25326",
+      "UE_GDPR"
+    ],
+    "retencion_legal": {
+      "aplica": false
+    },
+    "fuente": "manual",
+    "verificado": false
+  },
+  {
+    "id": "linkedin",
+    "nombre": "LinkedIn",
+    "categoria": "red_social",
+    "dominio": "linkedin.com",
+    "pais": "US",
+    "contacto_baja": "Configuración de la cuenta",
+    "url_borrado": null,
+    "dificultad": "media",
+    "pasos_borrado": [
+      "Iniciar sesión en la cuenta",
+      "Buscar la opción de ELIMINAR la cuenta (no desactivar)",
+      "Descargar una copia de los datos si se quieren conservar",
+      "Confirmar el borrado y guardar el comprobante"
+    ],
+    "jurisdicciones": [
+      "AR_25326",
+      "UE_GDPR"
+    ],
+    "retencion_legal": {
+      "aplica": false
+    },
+    "fuente": "manual",
+    "verificado": false
+  },
+  {
+    "id": "mercadolibre",
+    "nombre": "Mercado Libre",
+    "categoria": "cuenta_vieja",
+    "dominio": "mercadolibre.com.ar",
+    "pais": "AR",
+    "contacto_baja": "Configuración de la cuenta",
+    "url_borrado": null,
+    "dificultad": "media",
+    "pasos_borrado": [
+      "Iniciar sesión en la cuenta",
+      "Buscar la opción de ELIMINAR la cuenta (no desactivar)",
+      "Descargar una copia de los datos si se quieren conservar",
+      "Confirmar el borrado y guardar el comprobante"
+    ],
+    "jurisdicciones": [
+      "AR_25326"
+    ],
+    "retencion_legal": {
+      "aplica": false
+    },
+    "fuente": "manual",
+    "verificado": false
+  },
+  {
+    "id": "pedidosya",
+    "nombre": "PedidosYa",
+    "categoria": "cuenta_vieja",
+    "dominio": "pedidosya.com.ar",
+    "pais": "AR",
+    "contacto_baja": "Configuración de la cuenta o centro de ayuda",
+    "url_borrado": null,
+    "dificultad": "media",
+    "pasos_borrado": [
+      "Iniciar sesión en la cuenta",
+      "Buscar la opción de ELIMINAR la cuenta (no desactivar)",
+      "Descargar una copia de los datos si se quieren conservar",
+      "Confirmar el borrado y guardar el comprobante"
+    ],
+    "jurisdicciones": [
+      "AR_25326"
+    ],
+    "retencion_legal": {
+      "aplica": false
+    },
+    "fuente": "manual",
+    "verificado": false
+  },
+  {
+    "id": "rappi",
+    "nombre": "Rappi",
+    "categoria": "cuenta_vieja",
+    "dominio": "rappi.com.ar",
+    "pais": "AR",
+    "contacto_baja": "Configuración de la cuenta o centro de ayuda",
+    "url_borrado": null,
+    "dificultad": "media",
+    "pasos_borrado": [
+      "Iniciar sesión en la cuenta",
+      "Buscar la opción de ELIMINAR la cuenta (no desactivar)",
+      "Descargar una copia de los datos si se quieren conservar",
+      "Confirmar el borrado y guardar el comprobante"
+    ],
+    "jurisdicciones": [
+      "AR_25326"
+    ],
+    "retencion_legal": {
+      "aplica": false
+    },
+    "fuente": "manual",
+    "verificado": false
+  },
+  {
+    "id": "spotify",
+    "nombre": "Spotify",
+    "categoria": "cuenta_vieja",
+    "dominio": "spotify.com",
+    "pais": "SE",
+    "contacto_baja": "Centro de ayuda (cerrar cuenta)",
+    "url_borrado": null,
+    "dificultad": "media",
+    "pasos_borrado": [
+      "Iniciar sesión en la cuenta",
+      "Buscar la opción de ELIMINAR la cuenta (no desactivar)",
+      "Descargar una copia de los datos si se quieren conservar",
+      "Confirmar el borrado y guardar el comprobante"
+    ],
+    "jurisdicciones": [
+      "UE_GDPR",
+      "AR_25326"
+    ],
+    "retencion_legal": {
+      "aplica": false
+    },
+    "fuente": "manual",
+    "verificado": false
+  },
+  {
+    "id": "google-busqueda",
+    "nombre": "Google (resultados de búsqueda)",
+    "categoria": "articulo",
+    "dominio": "google.com",
+    "pais": "US",
+    "contacto_baja": "Herramienta 'Resultados sobre vos' para pedir la quita de datos de contacto",
+    "url_borrado": null,
+    "dificultad": "media",
+    "pasos_borrado": [
+      "Pedir la quita del resultado si muestra datos de contacto",
+      "Si no aplica, reclamar a la página de origen",
+      "Si no se puede borrar: taparlo con contenido propio"
+    ],
+    "jurisdicciones": [
+      "AR_25326",
+      "UE_GDPR"
+    ],
+    "retencion_legal": {
+      "aplica": false
+    },
+    "fuente": "manual",
+    "verificado": false
+  },
+  {
+    "id": "internet-archive",
+    "nombre": "Internet Archive (Wayback Machine)",
+    "categoria": "articulo",
+    "dominio": "archive.org",
+    "pais": "US",
+    "contacto_baja": "Pedido por mail al sitio",
+    "url_borrado": null,
+    "dificultad": "dificil",
+    "pasos_borrado": [],
+    "jurisdicciones": [
+      "US_CCPA",
+      "UE_GDPR"
+    ],
+    "retencion_legal": {
+      "aplica": false
+    },
+    "fuente": "manual",
+    "verificado": false
+  },
+  {
+    "id": "mercadopago",
+    "nombre": "Mercado Pago",
+    "categoria": "finanzas",
+    "dominio": "mercadopago.com.ar",
+    "pais": "AR",
+    "contacto_baja": "Configuración de la cuenta",
+    "url_borrado": null,
+    "dificultad": "media",
+    "pasos_borrado": [],
+    "jurisdicciones": [
+      "AR_25326"
+    ],
+    "retencion_legal": {
+      "aplica": true,
+      "motivo": "Normativa financiera y de prevención de lavado de activos",
+      "plazo_anios": null
+    },
+    "fuente": "manual",
+    "verificado": false
+  },
+  {
+    "id": "banco-nacion",
+    "nombre": "Banco de la Nación Argentina",
+    "categoria": "finanzas",
+    "dominio": "bna.com.ar",
+    "pais": "AR",
+    "contacto_baja": "Sucursal o canales de atención",
+    "url_borrado": null,
+    "dificultad": "dificil",
+    "pasos_borrado": [],
+    "jurisdicciones": [
+      "AR_25326"
+    ],
+    "retencion_legal": {
+      "aplica": true,
+      "motivo": "Normativa bancaria y de prevención de lavado de activos",
+      "plazo_anios": null
+    },
+    "fuente": "manual",
+    "verificado": false
+  },
+  {
+    "id": "veraz",
+    "nombre": "Veraz (informes crediticios)",
+    "categoria": "finanzas",
+    "dominio": "veraz.com.ar",
+    "pais": "AR",
+    "contacto_baja": "Pedido de acceso y rectificación ante la empresa",
+    "url_borrado": null,
+    "dificultad": "imposible",
+    "pasos_borrado": [],
+    "jurisdicciones": [
+      "AR_25326"
+    ],
+    "retencion_legal": {
+      "aplica": true,
+      "motivo": "Los datos de solvencia pueden informarse por un plazo limitado",
+      "plazo_anios": 5,
+      "referencia": "Ley 25.326, art. 26 inc. 4: 5 años, o 2 años si la deuda se canceló"
+    },
+    "fuente": "manual",
+    "verificado": false
+  },
+  {
+    "id": "arca",
+    "nombre": "ARCA (ex AFIP)",
+    "categoria": "estado",
+    "dominio": "arca.gob.ar",
+    "pais": "AR",
+    "contacto_baja": "No aplica: se puede pedir acceso y rectificación",
+    "url_borrado": null,
+    "dificultad": "imposible",
+    "pasos_borrado": [],
+    "jurisdicciones": [
+      "AR_25326"
+    ],
+    "retencion_legal": {
+      "aplica": true,
+      "motivo": "Obligaciones fiscales",
+      "plazo_anios": null
+    },
+    "fuente": "manual",
+    "verificado": false
+  },
+  {
+    "id": "anses",
+    "nombre": "ANSES",
+    "categoria": "estado",
+    "dominio": "anses.gob.ar",
+    "pais": "AR",
+    "contacto_baja": "No aplica: se puede pedir acceso y rectificación",
+    "url_borrado": null,
+    "dificultad": "imposible",
+    "pasos_borrado": [],
+    "jurisdicciones": [
+      "AR_25326"
+    ],
+    "retencion_legal": {
+      "aplica": true,
+      "motivo": "Registros de la seguridad social",
+      "plazo_anios": null
+    },
+    "fuente": "manual",
+    "verificado": false
+  }
+]

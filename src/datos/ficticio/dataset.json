@@ -1,0 +1,374 @@
+{
+  "version": 1,
+  "identificadores": [
+    {
+      "id": "email-ana",
+      "tipo": "email",
+      "valor": "ana.ejemplo@example.com",
+      "verificado": true
+    },
+    {
+      "id": "nombre-ana",
+      "tipo": "nombre",
+      "valor": "Ana Ejemplo",
+      "verificado": true
+    }
+  ],
+  "hallazgos": [
+    {
+      "id": "h-mercadopago",
+      "identificador_id": "email-ana",
+      "entidad_id": "mercadopago",
+      "origen": "consentido",
+      "fuente_deteccion": "correo",
+      "datos_expuestos": [
+        "nombre",
+        "email",
+        "dni",
+        "datos_financieros"
+      ],
+      "fecha_deteccion": "2026-11-20",
+      "confianza": "alta"
+    },
+    {
+      "id": "h-banco-nacion",
+      "identificador_id": "email-ana",
+      "entidad_id": "banco-nacion",
+      "origen": "consentido",
+      "fuente_deteccion": "manual",
+      "datos_expuestos": [
+        "nombre",
+        "dni",
+        "direccion",
+        "datos_financieros"
+      ],
+      "fecha_deteccion": "2026-11-20",
+      "confianza": "alta"
+    },
+    {
+      "id": "h-arca",
+      "identificador_id": "email-ana",
+      "entidad_id": "arca",
+      "origen": "consentido",
+      "fuente_deteccion": "manual",
+      "datos_expuestos": [
+        "nombre",
+        "dni",
+        "datos_financieros"
+      ],
+      "fecha_deteccion": "2026-11-20",
+      "confianza": "alta"
+    },
+    {
+      "id": "h-anses",
+      "identificador_id": "email-ana",
+      "entidad_id": "anses",
+      "origen": "consentido",
+      "fuente_deteccion": "manual",
+      "datos_expuestos": [
+        "nombre",
+        "dni"
+      ],
+      "fecha_deteccion": "2026-11-20",
+      "confianza": "alta"
+    },
+    {
+      "id": "h-mercadolibre",
+      "identificador_id": "email-ana",
+      "entidad_id": "mercadolibre",
+      "origen": "consentido",
+      "fuente_deteccion": "correo",
+      "datos_expuestos": [
+        "nombre",
+        "email",
+        "direccion",
+        "historial_compras"
+      ],
+      "fecha_deteccion": "2026-11-20",
+      "confianza": "alta"
+    },
+    {
+      "id": "h-spotify",
+      "identificador_id": "email-ana",
+      "entidad_id": "spotify",
+      "origen": "consentido",
+      "fuente_deteccion": "correo",
+      "datos_expuestos": [
+        "email",
+        "fecha_nacimiento"
+      ],
+      "fecha_deteccion": "2026-11-20",
+      "confianza": "alta"
+    },
+    {
+      "id": "h-linkedin",
+      "identificador_id": "email-ana",
+      "entidad_id": "linkedin",
+      "origen": "consentido",
+      "fuente_deteccion": "correo",
+      "datos_expuestos": [
+        "nombre",
+        "email",
+        "publicaciones"
+      ],
+      "fecha_deteccion": "2026-11-20",
+      "confianza": "alta"
+    },
+    {
+      "id": "h-instagram",
+      "identificador_id": "email-ana",
+      "entidad_id": "instagram",
+      "origen": "consentido",
+      "fuente_deteccion": "correo",
+      "datos_expuestos": [
+        "email",
+        "foto",
+        "publicaciones"
+      ],
+      "fecha_deteccion": "2026-11-20",
+      "confianza": "alta"
+    },
+    {
+      "id": "h-pedidosya",
+      "identificador_id": "email-ana",
+      "entidad_id": "pedidosya",
+      "origen": "consentido",
+      "fuente_deteccion": "correo",
+      "datos_expuestos": [
+        "nombre",
+        "email",
+        "direccion",
+        "telefono"
+      ],
+      "fecha_deteccion": "2026-11-20",
+      "confianza": "alta",
+      "nota": "Cuenta sin uso desde 2021"
+    },
+    {
+      "id": "h-tienda-ficticia",
+      "identificador_id": "email-ana",
+      "entidad_id": "tienda-ficticia",
+      "origen": "consentido",
+      "fuente_deteccion": "correo",
+      "datos_expuestos": [
+        "nombre",
+        "email",
+        "direccion",
+        "telefono"
+      ],
+      "fecha_deteccion": "2026-11-20",
+      "confianza": "alta"
+    },
+    {
+      "id": "h-foro-retro",
+      "identificador_id": "email-ana",
+      "entidad_id": "foro-retro",
+      "origen": "filtracion",
+      "fuente_deteccion": "hibp",
+      "datos_expuestos": [
+        "email",
+        "password"
+      ],
+      "fecha_deteccion": "2026-11-20",
+      "confianza": "alta",
+      "nota": "Filtración ficticia para la demo"
+    },
+    {
+      "id": "h-broker-demo",
+      "identificador_id": "email-ana",
+      "entidad_id": "broker-demo",
+      "origen": "cedido",
+      "fuente_deteccion": "busqueda",
+      "datos_expuestos": [
+        "nombre",
+        "direccion",
+        "telefono"
+      ],
+      "fecha_deteccion": "2026-11-20",
+      "confianza": "media"
+    },
+    {
+      "id": "h-spokeo",
+      "identificador_id": "email-ana",
+      "entidad_id": "spokeo",
+      "origen": "cedido",
+      "fuente_deteccion": "busqueda",
+      "datos_expuestos": [
+        "nombre",
+        "direccion",
+        "telefono"
+      ],
+      "fecha_deteccion": "2026-11-20",
+      "confianza": "media"
+    },
+    {
+      "id": "h-whitepages",
+      "identificador_id": "email-ana",
+      "entidad_id": "whitepages",
+      "origen": "cedido",
+      "fuente_deteccion": "busqueda",
+      "datos_expuestos": [
+        "nombre",
+        "direccion"
+      ],
+      "fecha_deteccion": "2026-11-20",
+      "confianza": "media"
+    },
+    {
+      "id": "h-mylife",
+      "identificador_id": "email-ana",
+      "entidad_id": "mylife",
+      "origen": "cedido",
+      "fuente_deteccion": "busqueda",
+      "datos_expuestos": [
+        "nombre",
+        "fecha_nacimiento",
+        "direccion"
+      ],
+      "fecha_deteccion": "2026-11-20",
+      "confianza": "baja"
+    },
+    {
+      "id": "h-beenverified",
+      "identificador_id": "email-ana",
+      "entidad_id": "beenverified",
+      "origen": "cedido",
+      "fuente_deteccion": "busqueda",
+      "datos_expuestos": [
+        "nombre",
+        "telefono"
+      ],
+      "fecha_deteccion": "2026-11-20",
+      "confianza": "baja"
+    },
+    {
+      "id": "h-google",
+      "identificador_id": "nombre-ana",
+      "entidad_id": "google-busqueda",
+      "origen": "publicado",
+      "fuente_deteccion": "busqueda",
+      "datos_expuestos": [
+        "nombre",
+        "foto"
+      ],
+      "fecha_deteccion": "2026-11-20",
+      "confianza": "alta",
+      "nota": "Resultado viejo que se quiere tapar"
+    }
+  ],
+  "flujos": [
+    {
+      "id": "f-tienda-broker",
+      "entidad_origen_id": "tienda-ficticia",
+      "entidad_destino_id": "broker-demo",
+      "certeza": "probable"
+    },
+    {
+      "id": "f-broker-spokeo",
+      "entidad_origen_id": "broker-demo",
+      "entidad_destino_id": "spokeo",
+      "certeza": "probable"
+    },
+    {
+      "id": "f-broker-whitepages",
+      "entidad_origen_id": "broker-demo",
+      "entidad_destino_id": "whitepages",
+      "certeza": "probable"
+    },
+    {
+      "id": "f-broker-mylife",
+      "entidad_origen_id": "broker-demo",
+      "entidad_destino_id": "mylife",
+      "certeza": "probable"
+    },
+    {
+      "id": "f-broker-beenverified",
+      "entidad_origen_id": "broker-demo",
+      "entidad_destino_id": "beenverified",
+      "certeza": "probable"
+    }
+  ],
+  "acciones": [
+    {
+      "id": "a-spokeo",
+      "hallazgo_id": "h-spokeo",
+      "tipo": "opt_out_broker",
+      "jurisdiccion": "US_CCPA",
+      "plantilla_id": "us-ccpa-opt-out",
+      "estado": "enviado",
+      "fecha_envio": "2026-11-21",
+      "vence_el": "2027-01-05"
+    },
+    {
+      "id": "a-whitepages",
+      "hallazgo_id": "h-whitepages",
+      "tipo": "opt_out_broker",
+      "jurisdiccion": "US_CCPA",
+      "plantilla_id": "us-ccpa-opt-out",
+      "estado": "resuelto",
+      "fecha_envio": "2026-10-01",
+      "vence_el": "2026-11-15",
+      "respuesta": "Perfil eliminado"
+    },
+    {
+      "id": "a-mylife",
+      "hallazgo_id": "h-mylife",
+      "tipo": "opt_out_broker",
+      "jurisdiccion": "US_CCPA",
+      "plantilla_id": "us-ccpa-opt-out",
+      "estado": "vencido",
+      "fecha_envio": "2026-09-20",
+      "vence_el": "2026-11-04"
+    },
+    {
+      "id": "a-pedidosya",
+      "hallazgo_id": "h-pedidosya",
+      "tipo": "cierre_cuenta",
+      "jurisdiccion": null,
+      "plantilla_id": null,
+      "estado": "pendiente",
+      "fecha_envio": null,
+      "vence_el": null
+    },
+    {
+      "id": "a-tienda",
+      "hallazgo_id": "h-tienda-ficticia",
+      "tipo": "reclamo_supresion",
+      "jurisdiccion": "AR_25326",
+      "plantilla_id": "ar-25326-supresion",
+      "estado": "enviado",
+      "fecha_envio": "2026-11-24",
+      "vence_el": "2026-12-01"
+    },
+    {
+      "id": "a-foro-pass",
+      "hallazgo_id": "h-foro-retro",
+      "tipo": "cambio_password",
+      "jurisdiccion": null,
+      "plantilla_id": null,
+      "estado": "resuelto",
+      "fecha_envio": "2026-11-20",
+      "vence_el": null
+    },
+    {
+      "id": "a-foro-2fa",
+      "hallazgo_id": "h-foro-retro",
+      "tipo": "activar_2fa",
+      "jurisdiccion": null,
+      "plantilla_id": null,
+      "estado": "pendiente",
+      "fecha_envio": null,
+      "vence_el": null
+    },
+    {
+      "id": "a-google",
+      "hallazgo_id": "h-google",
+      "tipo": "tapar_resultado",
+      "jurisdiccion": null,
+      "plantilla_id": null,
+      "estado": "pendiente",
+      "fecha_envio": null,
+      "vence_el": null
+    }
+  ]
+}

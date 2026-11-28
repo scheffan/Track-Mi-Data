@@ -1,0 +1,71 @@
+[
+  {
+    "id": "ar-25326-supresion",
+    "jurisdiccion": "AR_25326",
+    "tipo_accion": "reclamo_supresion",
+    "idioma": "es",
+    "asunto": "Solicitud de supresión de datos personales - Ley 25.326",
+    "cuerpo": "A {{empresa}}:\n\nMe dirijo a ustedes en mi carácter de titular de los datos, en ejercicio del derecho de supresión previsto en el artículo 16 de la Ley 25.326 de Protección de los Datos Personales y en el artículo 43 de la Constitución Nacional.\n\nSolicito la supresión de todos los datos personales que les conciernen a mi persona y que figuren en sus bases de datos, en particular: {{datos_expuestos}}. Asimismo, solicito que se informe la supresión a cualquier tercero al que se le hayan cedido mis datos, conforme el artículo 16 inciso 4 de la misma ley.\n\nPara verificar mi identidad, informo los siguientes datos, que deberán utilizarse únicamente para tramitar este pedido:\n- Nombre y apellido: {{nombre}}\n- Correo electrónico asociado: {{email}}\n\nDe acuerdo con el artículo 16 inciso 2, cuentan con un plazo máximo de cinco (5) días hábiles desde la recepción de este pedido para proceder. Si existiera una obligación legal de conservar alguno de los datos, solicito que se me informe cuál es y por qué plazo.\n\nVencido el plazo sin respuesta satisfactoria, quedaré habilitado/a para presentar la denuncia correspondiente ante la Agencia de Acceso a la Información Pública (AAIP) y para iniciar la acción de hábeas data.\n\nSaludo atentamente,\n{{nombre}}\n{{fecha}}",
+    "variables_requeridas": ["empresa", "nombre", "email", "datos_expuestos", "fecha"],
+    "plazo_respuesta_dias": 5,
+    "tipo_plazo": "habiles",
+    "referencias_legales": [
+      "Constitución Nacional, art. 43 (hábeas data)",
+      "Ley 25.326, art. 16 (rectificación, actualización y supresión)",
+      "Ley 25.326, art. 16 inc. 2 (plazo de 5 días hábiles)",
+      "Ley 25.326, art. 16 inc. 4 (comunicación a cesionarios)"
+    ],
+    "revisada_por_abogado": false
+  },
+  {
+    "id": "ue-gdpr-art17",
+    "jurisdiccion": "UE_GDPR",
+    "tipo_accion": "reclamo_supresion",
+    "idioma": "en",
+    "asunto": "Request for erasure of personal data under Article 17 GDPR",
+    "cuerpo": "To {{empresa}}:\n\nI am writing to exercise my right to erasure under Article 17 of the General Data Protection Regulation (EU) 2016/679.\n\nPlease erase all personal data you hold about me, including: {{datos_expuestos}}. Under Article 19 GDPR, please also communicate this erasure to every recipient to whom my personal data has been disclosed.\n\nTo help you identify me, I provide the following details, which must be used solely to process this request:\n- Full name: {{nombre}}\n- Email address associated with my data: {{email}}\n\nUnder Article 12(3) GDPR, you must respond without undue delay and in any event within one month of receiving this request. If you rely on an exemption under Article 17(3) to retain any data, please state which one and for how long.\n\nIf I do not receive a satisfactory response within that period, I reserve the right to lodge a complaint with the competent supervisory authority.\n\nKind regards,\n{{nombre}}\n{{fecha}}",
+    "variables_requeridas": ["empresa", "nombre", "email", "datos_expuestos", "fecha"],
+    "plazo_respuesta_dias": 30,
+    "tipo_plazo": "corridos",
+    "referencias_legales": [
+      "GDPR, Article 17 (right to erasure)",
+      "GDPR, Article 12(3) (one-month response period)",
+      "GDPR, Article 19 (notification to recipients)"
+    ],
+    "revisada_por_abogado": false
+  },
+  {
+    "id": "us-ccpa-opt-out",
+    "jurisdiccion": "US_CCPA",
+    "tipo_accion": "opt_out_broker",
+    "idioma": "en",
+    "asunto": "CCPA request to delete and to opt out of the sale of my personal information",
+    "cuerpo": "To {{empresa}}:\n\nI am a California resident and I am exercising my rights under the California Consumer Privacy Act (CCPA), as amended by the California Privacy Rights Act.\n\n1. Right to delete (Cal. Civ. Code § 1798.105): please delete all personal information you have collected about me, including: {{datos_expuestos}}.\n2. Right to opt out of sale and sharing (Cal. Civ. Code § 1798.120): please stop selling or sharing my personal information.\n\nTo verify my identity, I provide the following details, which may be used only for this request:\n- Full name: {{nombre}}\n- Email address: {{email}}\n\nUnder Cal. Civ. Code § 1798.130, you must respond within 45 days of receiving this request. Please confirm in writing once my information has been deleted and removed from any public listing.\n\nSincerely,\n{{nombre}}\n{{fecha}}",
+    "variables_requeridas": ["empresa", "nombre", "email", "datos_expuestos", "fecha"],
+    "plazo_respuesta_dias": 45,
+    "tipo_plazo": "corridos",
+    "referencias_legales": [
+      "Cal. Civ. Code § 1798.105 (right to delete)",
+      "Cal. Civ. Code § 1798.120 (right to opt out of sale or sharing)",
+      "Cal. Civ. Code § 1798.130 (45-day response period)"
+    ],
+    "revisada_por_abogado": false
+  },
+  {
+    "id": "tr-kvkk-art7",
+    "jurisdiccion": "TR_KVKK",
+    "tipo_accion": "reclamo_supresion",
+    "idioma": "en",
+    "asunto": "Request for erasure of personal data under Article 7 of KVKK (Law No. 6698)",
+    "cuerpo": "To {{empresa}}:\n\nAs a data subject, I am exercising my rights under Article 11 of the Turkish Personal Data Protection Law No. 6698 (KVKK) and requesting the erasure or destruction of my personal data under Article 7 of the same law.\n\nPlease erase all personal data you process about me, including: {{datos_expuestos}}, and notify any third parties to whom it has been transferred.\n\nFor identity verification, I provide the following details, to be used solely for processing this request:\n- Full name: {{nombre}}\n- Email address: {{email}}\n\nUnder Article 13 of KVKK, you are required to conclude this request free of charge within thirty (30) days of receipt. If you are legally required to retain any of my data, please state the legal basis and the retention period.\n\nIf I do not receive a response within this period, I reserve the right to file a complaint with the Personal Data Protection Board (KVKK Kurulu).\n\nRegards,\n{{nombre}}\n{{fecha}}",
+    "variables_requeridas": ["empresa", "nombre", "email", "datos_expuestos", "fecha"],
+    "plazo_respuesta_dias": 30,
+    "tipo_plazo": "corridos",
+    "referencias_legales": [
+      "KVKK (Law No. 6698), Article 7 (erasure, destruction or anonymisation)",
+      "KVKK, Article 11 (rights of the data subject)",
+      "KVKK, Article 13 (30-day response period)"
+    ],
+    "revisada_por_abogado": false
+  }
+]

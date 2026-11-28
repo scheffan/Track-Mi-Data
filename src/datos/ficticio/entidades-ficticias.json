@@ -1,0 +1,59 @@
+[
+  {
+    "id": "tienda-ficticia",
+    "nombre": "Tienda Ficticia (demo)",
+    "categoria": "cuenta_vieja",
+    "dominio": "tienda.example",
+    "pais": "AR",
+    "contacto_baja": "baja@tienda.example",
+    "url_borrado": null,
+    "dificultad": "facil",
+    "pasos_borrado": [],
+    "jurisdicciones": [
+      "AR_25326"
+    ],
+    "retencion_legal": {
+      "aplica": false
+    },
+    "fuente": "manual",
+    "verificado": true
+  },
+  {
+    "id": "foro-retro",
+    "nombre": "Foro Retro (demo)",
+    "categoria": "cuenta_vieja",
+    "dominio": "foro.example",
+    "pais": "AR",
+    "contacto_baja": null,
+    "url_borrado": null,
+    "dificultad": "dificil",
+    "pasos_borrado": [],
+    "jurisdicciones": [
+      "AR_25326"
+    ],
+    "retencion_legal": {
+      "aplica": false
+    },
+    "fuente": "manual",
+    "verificado": true
+  },
+  {
+    "id": "broker-demo",
+    "nombre": "Broker Demo",
+    "categoria": "broker",
+    "dominio": "broker.example",
+    "pais": "US",
+    "contacto_baja": "optout@broker.example",
+    "url_borrado": null,
+    "dificultad": "media",
+    "pasos_borrado": [],
+    "jurisdicciones": [
+      "US_CCPA"
+    ],
+    "retencion_legal": {
+      "aplica": false
+    },
+    "fuente": "manual",
+    "verificado": true
+  }
+]
