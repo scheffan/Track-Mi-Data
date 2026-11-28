@@ -254,6 +254,36 @@
       "fecha_deteccion": "2026-11-20",
       "confianza": "alta",
       "nota": "Resultado viejo que se quiere tapar"
+    },
+    {
+      "id": "h-gimnasio",
+      "identificador_id": "email-ana",
+      "entidad_id": "gimnasio-demo",
+      "origen": "consentido",
+      "fuente_deteccion": "correo",
+      "datos_expuestos": [
+        "nombre",
+        "dni",
+        "huella",
+        "rostro"
+      ],
+      "fecha_deteccion": "2026-11-20",
+      "confianza": "alta",
+      "nota": "Acceso por huella y reconocimiento facial"
+    },
+    {
+      "id": "h-app-retratos",
+      "identificador_id": "email-ana",
+      "entidad_id": "app-retratos-demo",
+      "origen": "filtracion",
+      "fuente_deteccion": "hibp",
+      "datos_expuestos": [
+        "email",
+        "rostro"
+      ],
+      "fecha_deteccion": "2026-11-20",
+      "confianza": "media",
+      "nota": "Filtración ficticia para la demo"
     }
   ],
   "flujos": [
@@ -369,6 +399,20 @@
       "estado": "pendiente",
       "fecha_envio": null,
       "vence_el": null
+    },
+    {
+      "id": "a-tienda-tel",
+      "hallazgo_id": "h-tienda-ficticia",
+      "tipo": "reclamo_supresion",
+      "jurisdiccion": "AR_25326",
+      "plantilla_id": "ar-25326-supresion",
+      "datos": [
+        "telefono"
+      ],
+      "estado": "resuelto",
+      "fecha_envio": "2026-11-02",
+      "vence_el": "2026-11-09",
+      "respuesta": "Borraron el teléfono; el resto sigue en trámite"
     }
   ]
 }

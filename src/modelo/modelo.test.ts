@@ -3,7 +3,7 @@ import { cargarCatalogo, cargarDatasetFicticio } from "./catalogo";
 import { Accion, Flujo, Jurisdiccion, VariablePlantilla } from "./esquemas";
 import { verificarIntegridad } from "./integridad";
 import { calcularVencimiento, generarCarta, variablesUsadas } from "./plantillas";
-import { construirArbol, ID_NUCLEO } from "./arbol";
+import { construirArbol, relacionados } from "./arbol";
 
 const catalogoReal = cargarCatalogo();
 const catalogoDemo = cargarCatalogo(true);
@@ -113,16 +113,19 @@ describe("Árbol", () => {
   const arbol = construirArbol(catalogoDemo, datos);
   const nodo = (id: string) => arbol.nodos.find((n) => n.id === id)!;
 
-  it("ubica cada entidad en su nivel", () => {
-    expect(nodo("mercadopago").nivel).toBe("raiz");
-    expect(nodo("broker-demo").nivel).toBe("tronco");
-    expect(nodo("spokeo").nivel).toBe("hoja");
-    expect(nodo("google-busqueda").nivel).toBe("hoja");
+  it("las raíces son tus datos, las ramas las empresas y las hojas cada dato que tiene cada una", () => {
+    expect(nodo("dato:dni").nivel).toBe("dato");
+    expect(nodo("mercadopago").nivel).toBe("rama");
+    expect(nodo("mercadopago").consentida).toBe(true);
+    expect(nodo("spokeo").consentida).toBe(false);
+    expect(nodo("spokeo:direccion").nivel).toBe("hoja");
+    const hojas = arbol.nodos.filter((n) => n.nivel === "hoja").length;
+    const esperadas = new Set(datos.hallazgos.flatMap((h) => h.datos_expuestos.map((d) => `${h.entidad_id}:${d}`))).size;
+    expect(hojas).toBe(esperadas);
   });
 
-  it("pinta el estado según las acciones", () => {
+  it("pinta cada rama según el estado del pedido", () => {
     expect(nodo("whitepages").estado).toBe("resuelto");
-    expect(nodo("whitepages").cae).toBe(true);
     expect(nodo("spokeo").estado).toBe("en_proceso");
     expect(nodo("mylife").estado).toBe("vencido");
     expect(nodo("arca").estado).toBe("retenido");
@@ -130,14 +133,42 @@ describe("Árbol", () => {
     expect(nodo("beenverified").estado).toBe("sin_accion");
   });
 
-  it("dibuja el camino probable tienda → broker → hoja", () => {
-    const ids = arbol.aristas.map((a) => a.id);
-    expect(ids).toContain("tienda-ficticia->broker-demo");
-    expect(ids).toContain("broker-demo->spokeo");
+  it("si se borra todo, cae todo el follaje de la rama", () => {
+    const hojas = arbol.nodos.filter((n) => n.entidad_id === "whitepages" && n.nivel === "hoja");
+    expect(hojas.length).toBeGreaterThan(0);
+    expect(hojas.every((h) => h.cae)).toBe(true);
+    expect(nodo("whitepages").cae).toBe(true);
   });
 
-  it("todos los nodos se alcanzan desde 'vos'", () => {
-    const alcanzados = new Set([ID_NUCLEO]);
+  it("un borrado parcial hace caer solo esa hoja", () => {
+    expect(nodo("tienda-ficticia:telefono").cae).toBe(true);
+    expect(nodo("tienda-ficticia:email").cae).toBe(false);
+    expect(nodo("tienda-ficticia").cae).toBe(false);
+  });
+
+  it("cada raíz sabe en qué ramas está su dato (sin contar las borradas)", () => {
+    expect(nodo("dato:rostro").ramas.sort()).toEqual(["app-retratos-demo", "gimnasio-demo"]);
+    expect(nodo("dato:telefono").ramas).not.toContain("tienda-ficticia");
+  });
+
+  it("al elegir una raíz se resaltan solo las hojas de ese dato y sus ramas", () => {
+    const foco = relacionados(arbol, "dato:rostro")!;
+    expect(foco).toContain("gimnasio-demo:rostro");
+    expect(foco).toContain("app-retratos-demo");
+    expect(foco).not.toContain("gimnasio-demo:dni");
+    expect(foco).not.toContain("spokeo");
+  });
+
+  it("dibuja el camino tienda → broker → hoja y distingue lo consentido", () => {
+    const aristas = new Map(arbol.aristas.map((a) => [a.id, a]));
+    expect(aristas.has("tienda-ficticia->broker-demo")).toBe(true);
+    expect(aristas.has("broker-demo->spokeo")).toBe(true);
+    expect(aristas.get("internet->mercadopago")!.certeza).toBeNull();
+    expect(aristas.get("internet->google-busqueda")!.certeza).toBe("probable");
+  });
+
+  it("todo el árbol está conectado desde las raíces", () => {
+    const alcanzados = new Set(arbol.nodos.filter((n) => n.nivel === "dato").map((n) => n.id));
     let cambio = true;
     while (cambio) {
       cambio = false;
@@ -149,5 +180,15 @@ describe("Árbol", () => {
       }
     }
     expect(alcanzados.size).toBe(arbol.nodos.length);
+  });
+
+  it("la integridad detecta un borrado de un dato que la empresa no tiene", () => {
+    const roto = {
+      ...datos,
+      acciones: [...datos.acciones, { ...datos.acciones[0], id: "a-roto", hallazgo_id: "h-spokeo", datos: ["iris" as const] }],
+    };
+    expect(verificarIntegridad(catalogoDemo, roto)).toContain(
+      "acción a-roto: pide borrar iris, pero el hallazgo no tiene ese dato",
+    );
   });
 });

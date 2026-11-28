@@ -44,9 +44,15 @@ export function verificarIntegridad(catalogo: Catalogo, datos: DatosUsuario): st
     }
   }
 
+  const hallazgoPorId = new Map(datos.hallazgos.map((h) => [h.id, h]));
   for (const a of datos.acciones) {
     if (!hallazgos.has(a.hallazgo_id))
       errores.push(`acción ${a.id}: hallazgo inexistente ${a.hallazgo_id}`);
+    const h = hallazgoPorId.get(a.hallazgo_id);
+    for (const d of a.datos ?? []) {
+      if (h && !h.datos_expuestos.includes(d))
+        errores.push(`acción ${a.id}: pide borrar ${d}, pero el hallazgo no tiene ese dato`);
+    }
     if (a.plantilla_id !== null) {
       const p = plantillas.get(a.plantilla_id);
       if (!p) errores.push(`acción ${a.id}: plantilla inexistente ${a.plantilla_id}`);

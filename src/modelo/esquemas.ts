@@ -55,6 +55,11 @@ export const DatoExpuesto = z.enum([
   "foto",
   "datos_financieros",
   "publicaciones",
+  // Biométricos: no se pueden cambiar como una contraseña.
+  "rostro",
+  "huella",
+  "iris",
+  "voz",
 ]);
 export type DatoExpuesto = z.infer<typeof DatoExpuesto>;
 
@@ -182,6 +187,8 @@ export const Accion = z
     tipo: TipoAccion,
     jurisdiccion: Jurisdiccion.nullable(),
     plantilla_id: id.nullable(),
+    /** Qué datos se piden borrar. Sin este campo, la acción abarca todos los datos del hallazgo. */
+    datos: z.array(DatoExpuesto).min(1).optional(),
     estado: EstadoAccion,
     fecha_envio: fecha.nullable(),
     vence_el: fecha.nullable(),

@@ -1,13 +1,15 @@
-import type { EstadoVisual, NivelNodo } from "../modelo/arbol";
+import type { EstadoVisual } from "../modelo/arbol";
+import type { Familia } from "../modelo/datos";
 
-/** Semáforo neón. Los colores se usan sin tone mapping para que el resplandor los tome. */
+/** Estado del pedido a cada empresa (color de la rama). */
 export const COLOR_ESTADO: Record<EstadoVisual, string> = {
   sin_accion: "#39ff88",
   en_proceso: "#ffe14d",
   vencido: "#ff8a1f",
-  rechazado: "#b26bff",
+  rechazado: "#8f7bff",
   retenido: "#ff3355",
   asegurado: "#3ad7ff",
+  parcial: "#7fffd4",
   resuelto: "#5b6478",
 };
 
@@ -18,15 +20,21 @@ export const ETIQUETA_ESTADO: Record<EstadoVisual, string> = {
   rechazado: "Rechazado",
   retenido: "La ley obliga a guardarlo",
   asegurado: "Protegido",
+  parcial: "Borrado en parte",
   resuelto: "Borrado",
+};
+
+/** Color de cada familia de datos (raíces y hojas). */
+export const COLOR_FAMILIA: Record<Familia, string> = {
+  identidad: "#ff8fd8",
+  contacto: "#6ea8ff",
+  finanzas: "#ffd166",
+  biometrico: "#ff2bd6",
+  actividad: "#b9fbc0",
+  credenciales: "#f4a261",
 };
 
 export const COLOR_NUCLEO = "#ffffff";
 export const COLOR_INTERNET = "#00e5ff";
 export const COLOR_FONDO = "#04050b";
-
-export function colorNodo(nivel: NivelNodo, estado: EstadoVisual, esInternet: boolean): string {
-  if (nivel === "nucleo") return COLOR_NUCLEO;
-  if (esInternet) return COLOR_INTERNET;
-  return COLOR_ESTADO[estado];
-}
+export const COLOR_APAGADO = "#5b6478";

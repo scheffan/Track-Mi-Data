@@ -2,7 +2,7 @@
 
 **Un árbol 3D que muestra dónde están tus datos personales, cómo viajaron y qué podés hacer para sacarlos de ahí.**
 
-Las raíces son lo que diste a propósito (tu banco, tus apps). El tronco es internet: cesiones entre empresas, data brokers, filtraciones. La copa es donde terminaron tus datos sin que se los dieras. Cada hoja tiene un semáforo y un botón para darte de baja, pedir el borrado o, si no se puede borrar, taparlo. Cuando un borrado se concreta, la hoja cae.
+Las **raíces** son tus datos: nombre, DNI, mail, domicilio, datos bancarios, biométricos… Suben por el **tronco** (internet) hasta las **ramas**, que son las empresas que los tienen: gruesas si se los diste vos, finas y punteadas si llegaron por terceros. Cada rama tiene su **follaje**: cada hoja es una copia de una de tus raíces viviendo en esa empresa. Tocás una raíz y ves dónde terminó ese dato; borrás un dato y su hoja cae. Los datos biométricos se marcan aparte, porque no se pueden cambiar como una contraseña.
 
 > 🚧 **Estado: fase 1 (prototipo 3D con datos ficticios).** Todavía no lee datos reales.
 
@@ -29,10 +29,11 @@ Dos capas separadas, validadas con [Zod](https://zod.dev) en [`src/modelo/esquem
 
 [`src/modelo/arbol.ts`](src/modelo/arbol.ts) traduce todo eso al árbol:
 
-- origen `consentido` → **raíz**
-- entidades que redistribuyen datos → **tronco**
-- origen `cedido`, `filtracion` o `publicado` → **hoja**
-- estado de las acciones → **color**: sin acción · en proceso · vencido · rechazado · retenido por ley · asegurado · resuelto (la hoja cae)
+- cada tipo de dato → **raíz**, con el color de su familia (identidad, contacto, finanzas, biométricos, actividad, contraseñas)
+- cada entidad con hallazgos → **rama** (gruesa si el origen es `consentido`, punteada si es `cedido`, `filtracion` o `publicado`)
+- cada dato que tiene cada entidad → **hoja** del follaje de esa rama
+- estado de las acciones → **color de la rama**: sin acción · en proceso · vencido · rechazado · retenido por ley · borrado en parte · protegido · borrado
+- una acción puede indicar qué datos borra: así cae una hoja sola o todo el follaje
 
 La escena 3D solo consume esa salida: cuando cambia la fuente de datos (demo, tu correo, filtraciones), el dibujo no se toca.
 

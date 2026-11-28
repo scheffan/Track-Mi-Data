@@ -11,6 +11,11 @@ interface Props {
   hasta: Vec3;
   color: string;
   resaltada: boolean;
+  atenuada: boolean;
+}
+
+function lerp(a: Vec3, b: Vec3, t: number): Vec3 {
+  return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 }
 
 /** Número pseudoaleatorio estable a partir del id, para que cada línea tenga su ritmo. */
@@ -20,15 +25,19 @@ function semilla(texto: string): number {
   return (h % 1000) / 1000;
 }
 
-export function Arista3D({ arista, desde, hasta, color, resaltada }: Props) {
+export function Arista3D({ arista, desde, hasta, color, resaltada, atenuada }: Props) {
   const curva = useMemo(() => {
-    const [c1, c2] = controlesCurva(desde, hasta);
+    // Rama → hoja es un tallo corto y recto; el resto, curvas que se acercan al eje.
+    const [c1, c2]: [Vec3, Vec3] =
+      arista.tipo === "hoja"
+        ? [lerp(desde, hasta, 0.33), lerp(desde, hasta, 0.66)]
+        : controlesCurva(desde, hasta);
     return new CubicBezierCurve3(new Vector3(...desde), new Vector3(...c1), new Vector3(...c2), new Vector3(...hasta));
-  }, [desde, hasta]);
+  }, [desde, hasta, arista.tipo]);
   const puntos = useMemo(() => curva.getPoints(48), [curva]);
 
   const probable = arista.certeza === "probable";
-  const cantidad = probable ? 2 : 3;
+  const cantidad = arista.tipo === "hoja" ? 1 : probable ? 2 : 3;
   const velocidad = 0.12 + semilla(arista.id) * 0.12;
   const desfase = semilla(arista.id + "x");
   const paquetes = useRef<(Mesh | null)[]>([]);
@@ -49,15 +58,15 @@ export function Arista3D({ arista, desde, hasta, color, resaltada }: Props) {
       <Line
         points={puntos}
         color={color}
-        lineWidth={resaltada ? 2.6 : arista.tipo === "tronco" ? 1.8 : 1.1}
+        lineWidth={resaltada ? 2.6 : arista.tipo === "tronco" ? 3 : arista.tipo === "hoja" ? 0.7 : arista.tipo === "rama" && arista.certeza === null ? 2 : 1.1}
         transparent
-        opacity={resaltada ? 0.95 : probable ? 0.35 : 0.7}
+        opacity={atenuada ? 0.06 : resaltada ? 0.95 : probable ? 0.35 : 0.7}
         dashed={probable}
         dashSize={0.35}
         gapSize={0.2}
         toneMapped={false}
       />
-      {Array.from({ length: cantidad }, (_, i) => (
+      {!atenuada && Array.from({ length: cantidad }, (_, i) => (
         <mesh key={i} ref={(m) => { paquetes.current[i] = m; }}>
           <sphereGeometry args={[0.05, 8, 8]} />
           <meshBasicMaterial color={color} toneMapped={false} />

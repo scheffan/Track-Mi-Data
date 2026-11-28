@@ -23,11 +23,14 @@ html, body, #root { margin: 0; height: 100%; overflow: hidden; background: var(-
 .controles { position: absolute; top: 20px; right: 24px; display: flex; gap: 8px; }
 
 .leyenda {
-  position: absolute; bottom: 16px; left: 24px; right: 24px;
-  display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12px; pointer-events: none;
+  position: absolute; bottom: 14px; left: 24px; right: 24px;
+  display: grid; gap: 6px; font-size: 12px; pointer-events: none;
 }
+.leyenda > div { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; }
+.leyenda b { font-weight: 600; color: var(--tenue); margin-right: 4px; }
 .leyenda span { display: inline-flex; align-items: center; gap: 6px; }
 .leyenda i { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+.leyenda i.rombo { border-radius: 1px; transform: rotate(45deg); width: 8px; height: 8px; }
 
 .boton {
   font: inherit; color: var(--fondo); background: var(--cian); border: 0;
@@ -55,6 +58,17 @@ html, body, #root { margin: 0; height: 100%; overflow: hidden; background: var(-
 .chip { display: inline-block; border: 1px solid; padding: 2px 8px; font-size: 12px; }
 .chip.tenue { border-color: #23404a; color: var(--texto); }
 .acciones { margin: 0; padding-left: 18px; }
+.alerta { margin-top: 10px !important; padding: 8px 10px; border: 1px solid #ff2bd6; color: #ffc4f3; background: rgba(255, 43, 214, 0.08); }
+.link { font: inherit; background: none; border: 0; padding: 0; color: var(--cian); cursor: pointer; text-align: left; }
+.link:hover { text-decoration: underline; }
+.lista-links { margin: 0; padding-left: 18px; }
+.hojas { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.hojas li { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.hojas li .link { color: var(--texto); display: inline-flex; align-items: center; gap: 8px; }
+.hojas li i { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+.hojas li.borrada .link { text-decoration: line-through; color: var(--tenue); }
+.mini { font: inherit; font-size: 11px; background: none; color: var(--cian); border: 1px solid #1d4b57; padding: 2px 8px; cursor: pointer; }
+.mini:hover { border-color: var(--cian); }
 .aviso { margin-top: 10px !important; color: #ffe14d; }
 .pie { margin-top: 14px !important; font-size: 11px; }
 

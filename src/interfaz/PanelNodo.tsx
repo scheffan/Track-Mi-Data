@@ -1,7 +1,8 @@
 import type { Catalogo } from "../modelo/catalogo";
-import type { Categoria, DatosUsuario, EstadoAccion, TipoAccion } from "../modelo/esquemas";
-import type { Nodo } from "../modelo/arbol";
-import { COLOR_ESTADO, ETIQUETA_ESTADO } from "../escena/colores";
+import type { Categoria, DatoExpuesto, DatosUsuario, EstadoAccion, TipoAccion } from "../modelo/esquemas";
+import type { Arbol, Nodo } from "../modelo/arbol";
+import { esBiometrico, NOMBRE_DATO, NOMBRE_FAMILIA } from "../modelo/datos";
+import { COLOR_APAGADO, COLOR_ESTADO, COLOR_FAMILIA, ETIQUETA_ESTADO } from "../escena/colores";
 
 const CATEGORIA: Record<Categoria, string> = {
   broker: "Data broker",
@@ -32,70 +33,107 @@ const ESTADO_ACCION: Record<EstadoAccion, string> = {
   rechazado: "rechazado",
 };
 
-const DATO: Record<string, string> = {
-  nombre: "nombre",
-  email: "mail",
-  telefono: "teléfono",
-  direccion: "dirección",
-  dni: "DNI",
-  fecha_nacimiento: "fecha de nacimiento",
-  password: "contraseña",
-  historial_compras: "compras",
-  ubicacion: "ubicación",
-  foto: "foto",
-  datos_financieros: "datos financieros",
-  publicaciones: "publicaciones",
-};
+const AVISO_BIOMETRICO =
+  "Es un dato biométrico: si se filtra, no lo podés cambiar como una contraseña. En Europa el GDPR lo trata como categoría especial cuando se usa para identificarte. Conviene saber exactamente quién lo tiene y pedir que lo borren donde no haga falta.";
 
 interface Props {
   nodo: Nodo;
+  arbol: Arbol;
   catalogo: Catalogo;
   datos: DatosUsuario;
   aviso: string | null;
-  onSimularBorrado: (entidadId: string) => void;
+  onBorrar: (entidadId: string, soloDatos?: DatoExpuesto[]) => void;
+  onSeleccionar: (id: string) => void;
   onCerrar: () => void;
 }
 
-export function PanelNodo({ nodo, catalogo, datos, aviso, onSimularBorrado, onCerrar }: Props) {
-  if (nodo.entidad_id === null) {
-    return (
-      <aside className="panel">
-        <button className="cerrar" onClick={onCerrar} aria-label="Cerrar">×</button>
-        <h2>{nodo.etiqueta}</h2>
-        <p>
-          {nodo.nivel === "nucleo"
-            ? "Sos vos. De acá salen las raíces: los lugares a los que les diste tus datos a propósito."
-            : "El tronco: por acá viajan tus datos entre empresas, brokers y filtraciones hasta llegar a la copa."}
-        </p>
-      </aside>
-    );
-  }
+export function PanelNodo(props: Props) {
+  const { nodo, onCerrar } = props;
+  return (
+    <aside className="panel" style={{ borderColor: bordeDe(nodo) }}>
+      <button className="cerrar" onClick={onCerrar} aria-label="Cerrar">×</button>
+      {nodo.nivel === "nucleo" && (
+        <>
+          <h2>Vos</h2>
+          <p>Las raíces son tus datos: de acá salen, suben por el tronco y terminan como hojas en cada empresa que los tiene.</p>
+        </>
+      )}
+      {nodo.nivel === "tronco" && (
+        <>
+          <h2>Internet</h2>
+          <p>El tronco: por acá viajan tus datos entre empresas, brokers y filtraciones hasta llegar a cada rama.</p>
+        </>
+      )}
+      {nodo.nivel === "dato" && <PanelRaiz {...props} />}
+      {nodo.nivel === "rama" && <PanelRama {...props} />}
+      {nodo.nivel === "hoja" && <PanelHoja {...props} />}
+    </aside>
+  );
+}
 
+function bordeDe(n: Nodo): string {
+  if (n.nivel === "rama") return COLOR_ESTADO[n.estado];
+  if (n.familia) return COLOR_FAMILIA[n.familia];
+  return "var(--cian)";
+}
+
+function PanelRaiz({ nodo, arbol, catalogo, onSeleccionar }: Props) {
+  const dato = nodo.dato!;
+  const nombres = new Map(catalogo.entidades.map((e) => [e.id, e.nombre]));
+  const borradas = arbol.nodos.filter((n) => n.nivel === "hoja" && n.dato === dato && n.cae).length;
+  return (
+    <>
+      <p className="subtitulo">Raíz · {NOMBRE_FAMILIA[nodo.familia!]}</p>
+      <h2>Tu {NOMBRE_DATO[dato].toLowerCase()}</h2>
+      <p>
+        Está en <strong>{nodo.ramas.length}</strong> {nodo.ramas.length === 1 ? "lugar" : "lugares"}
+        {borradas > 0 ? ` (ya lo borraste de ${borradas})` : ""}.
+      </p>
+      {esBiometrico(dato) && <p className="alerta">⚠ {AVISO_BIOMETRICO}</p>}
+      <h3>Quién lo tiene</h3>
+      <ul className="lista-links">
+        {nodo.ramas.map((r) => (
+          <li key={r}>
+            <button className="link" onClick={() => onSeleccionar(r)}>{nombres.get(r) ?? r}</button>
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
+function PanelRama({ nodo, arbol, catalogo, datos, aviso, onBorrar, onSeleccionar }: Props) {
   const entidad = catalogo.entidades.find((e) => e.id === nodo.entidad_id)!;
   const acciones = datos.acciones.filter((a) => nodo.hallazgo_ids.includes(a.hallazgo_id));
-  const nivel =
-    nodo.nivel === "raiz"
-      ? "Raíz: se los diste vos"
-      : nodo.nivel === "tronco"
-        ? "Intermediario: redistribuye datos"
-        : "Hoja: llegaron sin que los dieras";
-  const puedeBorrar = !nodo.cae && !entidad.retencion_legal.aplica;
+  const hojas = arbol.nodos.filter((n) => n.nivel === "hoja" && n.entidad_id === nodo.id);
+  const puedeBorrar = !entidad.retencion_legal.aplica;
+  const quedan = hojas.filter((h) => !h.cae);
 
   return (
-    <aside className="panel" style={{ borderColor: COLOR_ESTADO[nodo.estado] }}>
-      <button className="cerrar" onClick={onCerrar} aria-label="Cerrar">×</button>
-      <p className="subtitulo">{CATEGORIA[entidad.categoria]} · {nivel}</p>
+    <>
+      <p className="subtitulo">
+        {CATEGORIA[entidad.categoria]} · {nodo.consentida ? "Rama propia: se los diste vos" : "Rama ajena: llegaron sin que los dieras"}
+      </p>
       <h2>{entidad.nombre}</h2>
       <span className="chip" style={{ color: COLOR_ESTADO[nodo.estado], borderColor: COLOR_ESTADO[nodo.estado] }}>
         {ETIQUETA_ESTADO[nodo.estado]}
       </span>
 
-      <h3>Qué datos tuyos tiene</h3>
-      <div className="chips">
-        {nodo.datos_expuestos.map((d) => (
-          <span key={d} className="chip tenue">{DATO[d] ?? d}</span>
+      <h3>Sus hojas: tus datos que tiene</h3>
+      <ul className="hojas">
+        {hojas.map((h) => (
+          <li key={h.id} className={h.cae ? "borrada" : ""}>
+            <button className="link" onClick={() => onSeleccionar(h.id)}>
+              <i style={{ background: h.cae ? COLOR_APAGADO : COLOR_FAMILIA[h.familia!] }} />
+              {NOMBRE_DATO[h.dato!]}
+              {esBiometrico(h.dato!) && !h.cae ? " ⚠" : ""}
+            </button>
+            {puedeBorrar && !h.cae && (
+              <button className="mini" onClick={() => onBorrar(entidad.id, [h.dato!])}>borrar</button>
+            )}
+          </li>
         ))}
-      </div>
+      </ul>
 
       {entidad.retencion_legal.aplica && (
         <>
@@ -107,12 +145,14 @@ export function PanelNodo({ nodo, catalogo, datos, aviso, onSimularBorrado, onCe
 
       <h3>Acciones</h3>
       {acciones.length === 0 ? (
-        <p className="tenue">Todavía no hiciste nada con esta entidad.</p>
+        <p className="tenue">Todavía no hiciste nada con esta empresa.</p>
       ) : (
         <ul className="acciones">
           {acciones.map((a) => (
             <li key={a.id}>
-              {TIPO_ACCION[a.tipo]} · <strong>{ESTADO_ACCION[a.estado]}</strong>
+              {TIPO_ACCION[a.tipo]}
+              {a.datos ? ` (${a.datos.map((d) => NOMBRE_DATO[d].toLowerCase()).join(", ")})` : ""} ·{" "}
+              <strong>{ESTADO_ACCION[a.estado]}</strong>
               {a.vence_el && a.estado === "enviado" ? ` · vence el ${a.vence_el.split("-").reverse().join("/")}` : ""}
             </li>
           ))}
@@ -126,13 +166,45 @@ export function PanelNodo({ nodo, catalogo, datos, aviso, onSimularBorrado, onCe
         </>
       )}
 
-      {puedeBorrar && (
-        <button className="boton" onClick={() => onSimularBorrado(entidad.id)}>
-          Simular borrado
+      {puedeBorrar && quedan.length > 0 && (
+        <button className="boton" onClick={() => onBorrar(entidad.id)}>
+          Simular borrado de todo
         </button>
       )}
       {aviso && <p className="aviso">{aviso}</p>}
       {!entidad.verificado && <p className="tenue pie">Datos de catálogo pendientes de verificación.</p>}
-    </aside>
+    </>
+  );
+}
+
+function PanelHoja({ nodo, catalogo, aviso, onBorrar, onSeleccionar }: Props) {
+  const entidad = catalogo.entidades.find((e) => e.id === nodo.entidad_id)!;
+  const dato = nodo.dato!;
+  return (
+    <>
+      <p className="subtitulo">Hoja · {NOMBRE_FAMILIA[nodo.familia!]}</p>
+      <h2>{NOMBRE_DATO[dato]}</h2>
+      <p>
+        Esta hoja es una copia de tu {NOMBRE_DATO[dato].toLowerCase()} que tiene{" "}
+        <button className="link" onClick={() => onSeleccionar(entidad.id)}>{entidad.nombre}</button>.
+      </p>
+      {nodo.cae && <p className="tenue">Ya la borraste.</p>}
+      {esBiometrico(dato) && !nodo.cae && <p className="alerta">⚠ {AVISO_BIOMETRICO}</p>}
+      <p>
+        <button className="link" onClick={() => onSeleccionar(`dato:${dato}`)}>
+          Ver todos los lugares donde está
+        </button>
+      </p>
+      {entidad.retencion_legal.aplica ? (
+        <p className="tenue">No se puede borrar: {entidad.retencion_legal.motivo}.</p>
+      ) : (
+        !nodo.cae && (
+          <button className="boton" onClick={() => onBorrar(entidad.id, [dato])}>
+            Simular borrado de esta hoja
+          </button>
+        )
+      )}
+      {aviso && <p className="aviso">{aviso}</p>}
+    </>
   );
 }

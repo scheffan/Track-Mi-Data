@@ -55,5 +55,44 @@
     },
     "fuente": "manual",
     "verificado": true
+  },
+  {
+    "id": "gimnasio-demo",
+    "nombre": "Gimnasio Demo",
+    "categoria": "servicio",
+    "dominio": "gimnasio.example",
+    "pais": "AR",
+    "contacto_baja": "datos@gimnasio.example",
+    "url_borrado": null,
+    "dificultad": "media",
+    "pasos_borrado": [],
+    "jurisdicciones": [
+      "AR_25326"
+    ],
+    "retencion_legal": {
+      "aplica": false
+    },
+    "fuente": "manual",
+    "verificado": true
+  },
+  {
+    "id": "app-retratos-demo",
+    "nombre": "App de Retratos Demo",
+    "categoria": "cuenta_vieja",
+    "dominio": "retratos.example",
+    "pais": "US",
+    "contacto_baja": null,
+    "url_borrado": null,
+    "dificultad": "dificil",
+    "pasos_borrado": [],
+    "jurisdicciones": [
+      "US_CCPA",
+      "UE_GDPR"
+    ],
+    "retencion_legal": {
+      "aplica": false
+    },
+    "fuente": "manual",
+    "verificado": true
   }
 ]

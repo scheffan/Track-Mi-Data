@@ -1,38 +1,63 @@
 import { useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
 import { Html } from "@react-three/drei";
-import type { Group, Mesh } from "three";
+import type { Group, Mesh, MeshBasicMaterial } from "three";
 import type { Nodo } from "../modelo/arbol";
+import { esBiometrico } from "../modelo/datos";
 import { posicionCaida, type Vec3 } from "./disposicion";
-import { COLOR_ESTADO } from "./colores";
+import { COLOR_APAGADO, COLOR_FAMILIA } from "./colores";
 
 interface Props {
   nodo: Nodo;
   posicion: Vec3;
   color: string;
   seleccionado: boolean;
+  atenuado: boolean;
   mostrarEtiqueta: boolean;
   onSeleccionar: (id: string) => void;
 }
 
 const GRAVEDAD = 6;
 
-export function Nodo3D({ nodo, posicion, color, seleccionado, mostrarEtiqueta, onSeleccionar }: Props) {
+function radioDe(n: Nodo): number {
+  switch (n.nivel) {
+    case "nucleo":
+    case "tronco":
+      return 0.42;
+    case "dato":
+      return 0.16 + Math.min(n.ramas.length, 8) * 0.025;
+    case "rama":
+      return 0.24;
+    case "hoja":
+      return 0.1;
+  }
+}
+
+export function Nodo3D({ nodo, posicion, color, seleccionado, atenuado, mostrarEtiqueta, onSeleccionar }: Props) {
   const grupo = useRef<Group>(null);
-  const nucleo = useRef<Mesh>(null);
+  const forma = useRef<Mesh>(null);
+  const halo = useRef<MeshBasicMaterial>(null);
   const [hover, setHover] = useState(false);
 
-  // Si la hoja ya estaba caída al cargar, arranca en el suelo, sin animación.
+  // Si ya estaba caído al cargar, arranca en el suelo, sin animación.
   const caida = useRef({ aterrizada: nodo.cae, velocidad: 0 });
   const inicial = nodo.cae ? posicionCaida(posicion) : posicion;
 
-  const fijo = nodo.nivel === "nucleo" || nodo.entidad_id === null;
-  const radio = fijo ? 0.42 : 0.18 + Math.min(nodo.datos_expuestos.length, 6) * 0.035;
+  const fijo = nodo.nivel === "nucleo" || nodo.nivel === "tronco";
+  const biometrico = nodo.dato !== null && esBiometrico(nodo.dato);
+  const radio = radioDe(nodo);
+  const opacidad = nodo.cae ? 0.4 : atenuado ? 0.18 : 1;
 
   useFrame((estado, dt) => {
     const g = grupo.current;
     if (!g) return;
     const t = estado.clock.elapsedTime;
+
+    if (halo.current) {
+      // Los biométricos laten fuerte: son los datos que no podés cambiar.
+      const base = seleccionado ? 0.24 : biometrico ? 0.16 : 0.08;
+      halo.current.opacity = atenuado || nodo.cae ? 0 : base + (biometrico ? Math.sin(t * 4) * 0.1 : 0);
+    }
 
     if (nodo.cae) {
       const destino = posicionCaida(posicion);
@@ -52,23 +77,22 @@ export function Nodo3D({ nodo, posicion, color, seleccionado, mostrarEtiqueta, o
       return;
     }
 
-    // Si la demo se reinicia, la hoja vuelve a su lugar y puede volver a caer.
+    // Si la demo se reinicia, vuelve a su lugar y puede volver a caer.
     caida.current.aterrizada = false;
     caida.current.velocidad = 0;
     g.rotation.x += (0 - g.rotation.x) * Math.min(1, dt * 3);
     g.rotation.z += (0 - g.rotation.z) * Math.min(1, dt * 3);
 
-    // Movimiento suave hacia su lugar y un latido leve.
     g.position.x += (posicion[0] - g.position.x) * Math.min(1, dt * 3);
     g.position.y += (posicion[1] - g.position.y) * Math.min(1, dt * 3);
     g.position.z += (posicion[2] - g.position.z) * Math.min(1, dt * 3);
-    const latido = 1 + Math.sin(t * 2 + posicion[0]) * 0.06;
-    const escala = (seleccionado || hover ? 1.45 : 1) * latido;
-    g.scale.setScalar(escala);
-    if (nucleo.current) nucleo.current.rotation.y += dt * 0.6;
+    const latido = 1 + Math.sin(t * 2 + posicion[0] * 3) * 0.06;
+    g.scale.setScalar((seleccionado || hover ? 1.5 : 1) * latido);
+    if (forma.current) forma.current.rotation.y += dt * 0.6;
   });
 
-  const colorFinal = nodo.cae ? COLOR_ESTADO.resuelto : color;
+  const colorFinal = nodo.cae ? COLOR_APAGADO : color;
+  const colorHalo = biometrico ? COLOR_FAMILIA.biometrico : colorFinal;
 
   return (
     <group
@@ -88,19 +112,21 @@ export function Nodo3D({ nodo, posicion, color, seleccionado, mostrarEtiqueta, o
         document.body.style.cursor = "auto";
       }}
     >
-      <mesh ref={nucleo}>
-        {fijo ? <octahedronGeometry args={[radio, 0]} /> : <icosahedronGeometry args={[radio, 1]} />}
-        <meshBasicMaterial color={colorFinal} toneMapped={false} wireframe={fijo} transparent opacity={nodo.cae ? 0.45 : 1} />
+      <mesh ref={forma}>
+        {fijo && <octahedronGeometry args={[radio, 0]} />}
+        {nodo.nivel === "rama" && <octahedronGeometry args={[radio, 0]} />}
+        {nodo.nivel === "dato" && <dodecahedronGeometry args={[radio, 0]} />}
+        {nodo.nivel === "hoja" && <sphereGeometry args={[radio, 12, 12]} />}
+        <meshBasicMaterial color={colorFinal} toneMapped={false} wireframe={fijo} transparent opacity={opacidad} />
       </mesh>
-      {!nodo.cae && (
-        <mesh>
-          <sphereGeometry args={[radio * 1.9, 16, 16]} />
-          <meshBasicMaterial color={colorFinal} transparent opacity={seleccionado ? 0.22 : 0.09} toneMapped={false} depthWrite={false} />
-        </mesh>
-      )}
-      {(mostrarEtiqueta || hover || seleccionado || fijo) && (
+      <mesh>
+        <sphereGeometry args={[radio * (biometrico ? 2.6 : 2), 16, 16]} />
+        <meshBasicMaterial ref={halo} color={colorHalo} transparent opacity={0.08} toneMapped={false} depthWrite={false} />
+      </mesh>
+      {(mostrarEtiqueta || hover || seleccionado || fijo) && !(atenuado && !hover) && (
         <Html center distanceFactor={14} position={[0, radio * 2.6, 0]} style={{ pointerEvents: "none" }}>
           <div className={`etiqueta3d ${nodo.cae ? "caida" : ""}`} style={{ borderColor: colorFinal, color: colorFinal }}>
+            {biometrico && nodo.nivel === "dato" ? "⚠ " : ""}
             {nodo.etiqueta}
           </div>
         </Html>
