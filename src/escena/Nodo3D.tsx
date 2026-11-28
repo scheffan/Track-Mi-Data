@@ -124,7 +124,7 @@ export function Nodo3D({ nodo, posicion, color, seleccionado, atenuado, mostrarE
         <meshBasicMaterial ref={halo} color={colorHalo} transparent opacity={0.08} toneMapped={false} depthWrite={false} />
       </mesh>
       {(mostrarEtiqueta || hover || seleccionado || fijo) && !(atenuado && !hover) && (
-        <Html center distanceFactor={14} position={[0, radio * 2.6, 0]} style={{ pointerEvents: "none" }}>
+        <Html center distanceFactor={14} zIndexRange={[5, 0]} position={[0, radio * 2.6, 0]} style={{ pointerEvents: "none" }}>
           <div className={`etiqueta3d ${nodo.cae ? "caida" : ""}`} style={{ borderColor: colorFinal, color: colorFinal }}>
             {biometrico && nodo.nivel === "dato" ? "⚠ " : ""}
             {nodo.etiqueta}
