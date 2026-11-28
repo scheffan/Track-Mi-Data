@@ -118,3 +118,5 @@ html, body, #root { margin: 0; height: 100%; overflow: hidden; background: var(-
 .escaneo .boton { margin-top: 8px; }
 .barra { height: 6px; background: #0b2730; margin: 8px 0; }
 .barra i { display: block; height: 100%; background: var(--cian); box-shadow: 0 0 10px var(--cian); transition: width 0.3s; }
+
+.escaneo .advertencia { color: #ffe14d; }

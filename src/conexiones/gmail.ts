@@ -19,9 +19,25 @@ const esperar = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 export class ErrorGmail extends Error {
   readonly estado: number;
-  constructor(estado: number, mensaje: string) {
+  /** Motivo que da Google (ej. rateLimitExceeded, insufficientPermissions). */
+  readonly razon: string;
+  constructor(estado: number, mensaje: string, razon = "") {
     super(mensaje);
     this.estado = estado;
+    this.razon = razon;
+  }
+}
+
+/** Motivos de Google que significan "andá más despacio" (se reintenta). */
+const RAZONES_DE_VELOCIDAD = /rateLimitExceeded|userRateLimitExceeded|quotaExceeded|backendError|concurrent/i;
+
+/** Saca el motivo y el mensaje del error que devuelve Google. */
+export function leerErrorGoogle(cuerpo: string): { razon: string; mensaje: string } {
+  try {
+    const e = JSON.parse(cuerpo)?.error;
+    return { razon: e?.errors?.[0]?.reason ?? e?.status ?? "", mensaje: e?.message ?? "" };
+  } catch {
+    return { razon: "", mensaje: cuerpo.slice(0, 200) };
   }
 }
 
@@ -35,19 +51,20 @@ export class ClienteGmail {
   }
 
   /** GET con reintentos: si Google frena por velocidad (429/403 de cuota) o falla (5xx), espera y reintenta. */
-  async get<T>(ruta: string, intentos = 5): Promise<T> {
+  async get<T>(ruta: string, intentos = 7): Promise<T> {
     for (let i = 0; ; i++) {
       const r = await this.pedir(`${API}${ruta}`, { headers: { Authorization: `Bearer ${this.token}` } });
       if (r.ok) return (await r.json()) as T;
-      const cuerpo = await r.text();
-      const porVelocidad = r.status === 429 || (r.status === 403 && /rate|quota/i.test(cuerpo));
+      const { razon, mensaje } = leerErrorGoogle(await r.text());
+      const porVelocidad = r.status === 429 || (r.status === 403 && RAZONES_DE_VELOCIDAD.test(razon + " " + mensaje));
       if ((porVelocidad || r.status >= 500) && i < intentos - 1) {
-        await esperar(Math.min(16000, 500 * 2 ** i) + Math.random() * 250);
+        await esperar(Math.min(20000, 600 * 2 ** i) + Math.random() * 400);
         continue;
       }
-      if (r.status === 401) throw new ErrorGmail(401, "El permiso de Google venció. Volvé a conectar.");
-      if (r.status === 403) throw new ErrorGmail(403, "Google no dio acceso. ¿Tu cuenta está agregada como usuario de prueba?");
-      throw new ErrorGmail(r.status, `Gmail respondió ${r.status}`);
+      const detalle = razon ? ` (${razon})` : "";
+      if (r.status === 401) throw new ErrorGmail(401, `El permiso de Google venció. Volvé a conectar.${detalle}`, razon);
+      if (porVelocidad) throw new ErrorGmail(r.status, `Google pidió ir más despacio y no se pudo seguir${detalle}.`, razon);
+      throw new ErrorGmail(r.status, `Gmail respondió ${r.status}${detalle}${mensaje ? `: ${mensaje}` : ""}`, razon);
     }
   }
 

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { ClienteGmail, convertirMensaje, enParalelo, ErrorGmail } from "./gmail";
-import { crearLimitador } from "./escaneoGmail";
+import { crearLimitador, escanearGmail } from "./escaneoGmail";
 import { armarMiArbol, type MiArbolGuardado } from "../modelo/miArbol";
 import { cargarCatalogo } from "../modelo/catalogo";
 import { construirArbol } from "../modelo/arbol";
@@ -132,5 +132,65 @@ describe("Mi árbol", () => {
     const arbol = construirArbol(catalogo, datos);
     expect(arbol.nodos.some((n) => n.nivel === "dato")).toBe(true);
     expect(arbol.nodos.filter((n) => n.nivel === "rama")).toHaveLength(2);
+  });
+});
+
+describe("Escaneo tolerante a fallas", () => {
+  const guardar = { leer: 0 };
+  function clienteFalso(fallarEn: Set<string>, estado = 500) {
+    const c = new ClienteGmail("T", vi.fn());
+    c.perfil = async () => ({ emailAddress: "yo@gmail.com", messagesTotal: 10 });
+    c.listar = async (cat: string) => (cat === "CATEGORY_UPDATES" ? ["1", "2", "3", "4", "5", "6"] : []);
+    c.encabezados = async (id: string) => {
+      guardar.leer++;
+      if (fallarEn.has(id)) throw new ErrorGmail(estado, `falló ${id}`);
+      return convertirMensaje([{ name: "From", value: `x@empresa${id}.com` }, { name: "Subject", value: "Bienvenido" }], []);
+    };
+    return c;
+  }
+  const opciones = (cliente: ClienteGmail) => ({
+    porCategoria: 10,
+    alProgresar: () => undefined,
+    alActualizar: () => undefined,
+    cancelado: () => false,
+    conexion: { token: async () => "T", cliente: () => cliente, revocar: vi.fn().mockResolvedValue(undefined) },
+  });
+
+  it("un mail que falla no frena el escaneo: se saltea y se cuenta", async () => {
+    const r = await escanearGmail(opciones(clienteFalso(new Set(["3"]))));
+    expect(r.fallidos).toBe(1);
+    expect(r.interrumpido).toBeNull();
+    expect(r.remitentes).toHaveLength(5);
+  });
+
+  it("si el permiso vence, se corta pero conserva lo leído", async () => {
+    const r = await escanearGmail(opciones(clienteFalso(new Set(["4", "5", "6"]), 401)));
+    expect(r.interrumpido).toContain("falló");
+    expect(r.remitentes.length).toBeGreaterThan(0);
+  });
+
+  it("siempre revoca el permiso al terminar", async () => {
+    const o = opciones(clienteFalso(new Set()));
+    await escanearGmail(o);
+    expect(o.conexion.revocar).toHaveBeenCalledWith("T");
+  });
+
+  it("reintenta un 403 de Google cuando el motivo es la velocidad", async () => {
+    vi.useFakeTimers();
+    const cuerpo = { error: { message: "Rate Limit Exceeded", errors: [{ reason: "userRateLimitExceeded" }] } };
+    const pedir = vi
+      .fn()
+      .mockResolvedValueOnce(respuesta(403, cuerpo))
+      .mockResolvedValueOnce(respuesta(200, { emailAddress: "yo@gmail.com", messagesTotal: 1 }));
+    const promesa = new ClienteGmail("T", pedir).perfil();
+    await vi.runAllTimersAsync();
+    expect((await promesa).emailAddress).toBe("yo@gmail.com");
+    vi.useRealTimers();
+  });
+
+  it("muestra el motivo real que da Google cuando no es por velocidad", async () => {
+    const cuerpo = { error: { message: "Request had insufficient authentication scopes.", errors: [{ reason: "insufficientPermissions" }] } };
+    const pedir = vi.fn().mockResolvedValue(respuesta(403, cuerpo));
+    await expect(new ClienteGmail("T", pedir).perfil()).rejects.toThrow(/insufficientPermissions/);
   });
 });

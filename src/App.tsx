@@ -34,6 +34,8 @@ const ESTADOS: EstadoVisual[] = ["sin_accion", "en_proceso", "vencido", "retenid
 interface EstadoEscaneo {
   progreso: ProgresoGmail | null;
   error: string | null;
+  /** Resultado final con algún detalle para mostrar (mails que no se pudieron leer o corte). */
+  resumen?: string;
 }
 
 export default function App() {
@@ -117,7 +119,21 @@ export default function App() {
       });
       setMiArbol({ ...base, email: r.email, remitentes: r.remitentes });
       setModo("mio");
-      setEscaneo(null);
+      if (r.interrumpido) {
+        setEscaneo({
+          progreso: null,
+          error: null,
+          resumen: `El escaneo se cortó después de leer ${r.leidos.toLocaleString("es-AR")} de ${r.total.toLocaleString("es-AR")} mails. Lo encontrado hasta ahí quedó guardado. Motivo: ${r.interrumpido}`,
+        });
+      } else if (r.fallidos > 0) {
+        setEscaneo({
+          progreso: null,
+          error: null,
+          resumen: `Listo: ${r.leidos.toLocaleString("es-AR")} mails revisados. ${r.fallidos} no se pudieron leer y se saltearon.`,
+        });
+      } else {
+        setEscaneo(null);
+      }
     } catch (e) {
       setEscaneo({ progreso: null, error: e instanceof Error ? e.message : String(e) });
     }
@@ -178,7 +194,7 @@ export default function App() {
         <button
           className="boton chico principal"
           onClick={conectarGmail}
-          disabled={!gmailAqui || !!(escaneo && !escaneo.error)}
+          disabled={!gmailAqui || !!(escaneo && !escaneo.error && !escaneo.resumen)}
           title={gmailAqui ? "Lee solo encabezados de las pestañas de empresas. El permiso se revoca al terminar." : "Disponible en la versión publicada del sitio"}
         >
           {miArbol ? "Volver a escanear Gmail" : "Armar mi árbol con Gmail"}
@@ -195,9 +211,9 @@ export default function App() {
 
       {escaneo && (
         <div className="escaneo" role="status" aria-live="polite">
-          {escaneo.error ? (
+          {escaneo.error || escaneo.resumen ? (
             <>
-              <p className="error">{escaneo.error}</p>
+              <p className={escaneo.error ? "error" : "advertencia"}>{escaneo.error ?? escaneo.resumen}</p>
               <button className="boton chico" onClick={() => setEscaneo(null)}>Cerrar</button>
             </>
           ) : (
