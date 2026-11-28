@@ -1,36 +1,25 @@
-import { useMemo, useRef } from "react";
-import { Canvas, useFrame, useThree } from "@react-three/fiber";
+import { useEffect, useMemo, useState } from "react";
+import { Canvas } from "@react-three/fiber";
 import { Grid, OrbitControls, Stars } from "@react-three/drei";
 import { Bloom, EffectComposer } from "@react-three/postprocessing";
-import { Vector3 } from "three";
-import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import { relacionados, type Arbol, type Nodo } from "../modelo/arbol";
 import { disponer, posicionCaida, type Vec3 } from "./disposicion";
 import { COLOR_ESTADO, COLOR_FAMILIA, COLOR_FONDO, COLOR_INTERNET, COLOR_NUCLEO } from "./colores";
 import { Nodo3D } from "./Nodo3D";
 import { Arista3D } from "./Arista3D";
+import { Camara, type PedidoCamara } from "./Camara";
 
 interface Props {
   arbol: Arbol;
   seleccion: string | null;
   mostrarEtiquetas: boolean;
   onSeleccionar: (id: string | null) => void;
+  /** Pedidos de cámara que llegan de la interfaz (vistas rápidas, subir y bajar). */
+  pedidoCamara: PedidoCamara | null;
 }
 
-const CENTRO: Vec3 = [0, 4.5, 0];
-
-/** Lleva el centro de la cámara hacia la selección (o al centro del árbol). */
-function FocoCamara({ objetivo }: { objetivo: Vec3 | null }) {
-  const controles = useThree((s) => s.controls) as OrbitControlsImpl | null;
-  const destino = useRef(new Vector3());
-  useFrame((_, dt) => {
-    if (!controles) return;
-    destino.current.set(...(objetivo ?? CENTRO));
-    controles.target.lerp(destino.current, Math.min(1, dt * 2.5));
-    controles.update();
-  });
-  return null;
-}
+/** Qué tan cerca se acerca la cámara al elegir cada tipo de nodo. */
+const DISTANCIA_FOCO = { dato: 6, nucleo: 9, tronco: 12, rama: 5.5, hoja: 3.5 } as const;
 
 /** Raíces y hojas: color de su familia de datos. Ramas: estado del pedido. */
 function colorDe(n: Nodo): string {
@@ -40,19 +29,34 @@ function colorDe(n: Nodo): string {
   return COLOR_FAMILIA[n.familia!];
 }
 
-export function Escena({ arbol, seleccion, mostrarEtiquetas, onSeleccionar }: Props) {
+export function Escena({ arbol, seleccion, mostrarEtiquetas, onSeleccionar, pedidoCamara }: Props) {
   const posiciones = useMemo(() => disponer(arbol), [arbol]);
   const nodos = useMemo(() => new Map(arbol.nodos.map((n) => [n.id, n])), [arbol]);
   const foco = useMemo(() => relacionados(arbol, seleccion), [arbol, seleccion]);
 
-  const objetivoCamara = (id: string | null): Vec3 | null => {
-    if (!id) return null;
-    const p = posiciones.get(id);
-    if (!p) return null;
-    const destino = nodos.get(id)?.cae ? posicionCaida(p) : p;
-    // A mitad de camino entre el nodo y el centro: se acerca sin perder el árbol de vista.
-    return [destino[0] * 0.5, (destino[1] + CENTRO[1]) * 0.5, destino[2] * 0.5];
-  };
+  const [pedido, setPedido] = useState<PedidoCamara | null>(null);
+  const [girando, setGirando] = useState(true);
+
+  // Los pedidos de la interfaz pasan directo a la cámara.
+  useEffect(() => {
+    if (pedidoCamara) {
+      setGirando(false);
+      setPedido(pedidoCamara);
+    }
+  }, [pedidoCamara]);
+
+  // Al elegir un nodo, la cámara se acerca a él (y deja de girar sola).
+  useEffect(() => {
+    if (!seleccion) return;
+    const n = nodos.get(seleccion);
+    const p = posiciones.get(seleccion);
+    if (!n || !p) return;
+    const objetivo: Vec3 = n.cae ? posicionCaida(p) : p;
+    setGirando(false);
+    setPedido({ n: Date.now(), tipo: "ir", objetivo, distancia: DISTANCIA_FOCO[n.nivel] });
+    // Solo cuando cambia la selección, no cuando cambia el árbol.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [seleccion]);
 
   // Las líneas hacia lo que ya se borró no se dibujan: el dato dejó de estar ahí.
   const aristas = arbol.aristas.filter((a) => !nodos.get(a.desde)?.cae && !nodos.get(a.hasta)?.cae);
@@ -114,13 +118,16 @@ export function Escena({ arbol, seleccion, mostrarEtiquetas, onSeleccionar }: Pr
         makeDefault
         enableDamping
         dampingFactor={0.08}
-        minDistance={4}
+        minDistance={1.5}
         maxDistance={45}
-        maxPolarAngle={Math.PI * 0.62}
-        autoRotate={seleccion === null}
+        maxPolarAngle={Math.PI * 0.95}
+        zoomToCursor
+        screenSpacePanning
+        autoRotate={girando}
         autoRotateSpeed={0.35}
+        onStart={() => setGirando(false)}
       />
-      <FocoCamara objetivo={objetivoCamara(seleccion)} />
+      <Camara pedido={pedido} />
 
       <EffectComposer>
         <Bloom intensity={1.3} luminanceThreshold={0.12} luminanceSmoothing={0.3} mipmapBlur />
