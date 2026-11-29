@@ -18,6 +18,7 @@ import { Poda } from "./interfaz/Poda";
 import { accionBajaEnviada, accionReclamoEnviado, candidatosDestinatario, cartaParaEntidad, estadoBorrado, planBaja, type PlanBaja } from "./modelo/poda";
 import { armarRespaldo, descargar, informeCsv, leerRespaldo, unirRespaldo } from "./modelo/respaldo";
 import { Desplegable } from "./interfaz/Desplegable";
+import { buscar, cargarFuentes, type Fuentes } from "./modelo/fuentes";
 import { clasificarRespuesta, codigoCarta, type Clasificacion } from "./modelo/correspondencia";
 import type { Accion, Plantilla } from "./modelo/esquemas";
 
@@ -62,6 +63,11 @@ export default function App() {
   const [bolsa, setBolsa] = useState<string[]>([]);
   const [podaAbierta, setPodaAbierta] = useState(false);
   const [queArbol, setQueArbol] = useState<QueArbol>("ambos");
+  // Bases abiertas (contactos de privacidad y cómo borrar cuentas): se cargan aparte, sin frenar la primera pantalla.
+  const [fuentes, setFuentes] = useState<Fuentes | null>(null);
+  useEffect(() => {
+    cargarFuentes().then(setFuentes).catch(() => undefined);
+  }, []);
   const archivoRespaldo = useRef<HTMLInputElement>(null);
   const [nombre, setNombre] = useState(() => {
     try {
@@ -139,8 +145,13 @@ export default function App() {
   };
   const dominioDe = (entidadId: string) =>
     remitenteDe?.get(entidadId)?.dominio ?? catalogo.entidades.find((e) => e.id === entidadId)?.dominio ?? "";
+  /** Direcciones a las que ya les rebotó una carta de esta empresa: no se vuelven a proponer. */
+  const rebotadasDe = (entidadId: string) => accionesDe(entidadId).map((a) => a.rebote_a ?? "").filter(Boolean);
+  const contactoBaseDe = (entidadId: string) => (fuentes ? buscar(fuentes.contactos, dominioDe(entidadId)) : null);
   const candidatosDe = (entidadId: string) =>
-    candidatosDestinatario(destinatarioDe(entidadId), dominioDe(entidadId), remitenteDe?.get(entidadId)?.direcciones ?? []);
+    candidatosDestinatario(destinatarioDe(entidadId), dominioDe(entidadId), remitenteDe?.get(entidadId)?.direcciones ?? [], contactoBaseDe(entidadId), rebotadasDe(entidadId));
+  const formularioDe = (entidadId: string) => contactoBaseDe(entidadId)?.formulario || undefined;
+  const borrarCuentaDe = (entidadId: string) => (fuentes ? buscar(fuentes.cuentas, dominioDe(entidadId)) : null);
   const destinatarioDe = (entidadId: string) => {
     const c = catalogo.entidades.find((e) => e.id === entidadId)?.contacto_baja ?? null;
     return c && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(c) ? c : null;
@@ -586,6 +597,7 @@ export default function App() {
           planDe={planDe}
           cartaDe={cartaDe}
           candidatosDe={candidatosDe}
+          formularioDe={formularioDe}
           dominioDe={dominioDe}
           retencionDe={retencionDe}
           esDemo={modo === "demo"}
@@ -637,6 +649,8 @@ export default function App() {
                   borrado: estadoBorrado(accionesDe(nodo.id)),
                   carta: () => cartaDe(nodo.id),
                   candidatos: candidatosDe(nodo.id),
+                  formulario: formularioDe(nodo.id),
+                  borrarCuenta: borrarCuentaDe(nodo.id),
                   dominio: dominioDe(nodo.id),
                   retencion: retencionDe(nodo.id),
                   esDemo: modo === "demo",

@@ -53,6 +53,7 @@ export const COLOR_BORRADO = {
   respondio: "#3ad7ff", // respondió: revisá qué dijo
   vencido: "#ff8a1f", // venció sin respuesta: reclamar
   rechazado: "#8f7bff",
+  rebotado: "#ff5c7a", // la carta rebotó: probar otra dirección
   confirmado: "#5b6478", // borrado: rama pelada
 } as const;
 
@@ -62,5 +63,6 @@ export const ETIQUETA_BORRADO = {
   respondio: "Respondió: revisá",
   vencido: "Venció: reclamar",
   rechazado: "Rechazado",
+  rebotado: "Rebotó: otra dirección",
   confirmado: "Borrado",
 } as const;

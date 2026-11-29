@@ -120,6 +120,13 @@ src/
 - [ ] **Fase 4:** demo de identidad verificable ("soy mayor de 18" sin mostrar el DNI)
 - [ ] **Fase 5:** QA documentado y demo pública
 
+## Bases abiertas que usamos
+
+- [datenanfragen/data](https://github.com/datenanfragen/data) (CC0): contactos de privacidad de miles de empresas.
+- [JustDeleteMe](https://github.com/jdm-contrib/jdm) (MIT): enlaces directos para borrar cuentas.
+
+Vienen dentro del sitio (la app no las consulta por internet). Detalle y cómo regenerarlas en [src/datos/fuentes/ATRIBUCION.md](src/datos/fuentes/ATRIBUCION.md).
+
 ## Contribuir
 
 El catálogo es un JSON abierto: podés sumar entidades con un pull request. Las entidades entran con `verificado: false` hasta que alguien revise sus URLs y pasos de borrado.

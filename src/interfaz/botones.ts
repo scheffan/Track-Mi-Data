@@ -36,6 +36,8 @@ export function botonBorrado(e: EstadoBorrado, retencion: string | null): Estado
       return { texto: `✓ Carta ${corta(e.fecha)}`, habilitado: false, detalle: e.vence ? `Tienen hasta el ${corta(e.vence)} para responder.` : "Pedido enviado." };
     case "confirmado":
       return { texto: "✓ Borrado", habilitado: false, detalle: "La empresa confirmó que borró tus datos." };
+    case "rebotado":
+      return { texto: "Probar otra dirección", habilitado: true, detalle: `La carta a ${e.para} rebotó: esa dirección no existe.`, aviso: true };
     case "respondio":
       return { texto: `✉ Respondió ${corta(e.cuando)}`, habilitado: false, detalle: `${e.posible ? "Posible respuesta" : "Respondió"} el ${corta(e.cuando)}: abrí la empresa para ver qué dijo.`, aviso: true };
     case "vencido":

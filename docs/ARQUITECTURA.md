@@ -44,6 +44,7 @@ flowchart LR
 
 | Carpeta | Qué hace | Archivos clave |
 |---|---|---|
+| `src/datos/fuentes/` | **Bases abiertas integradas**: contactos de privacidad de ~2.800 empresas ([datenanfragen/data](https://github.com/datenanfragen/data), CC0) y cómo borrar la cuenta en ~2.700 servicios ([JustDeleteMe](https://github.com/jdm-contrib/jdm), MIT). Vienen dentro del sitio y se cargan aparte. | `contactos.json`, `borrar-cuenta.json`, `ATRIBUCION.md`; se regeneran con `scripts/importar-fuentes.mjs` |
 | `src/modelo/` | Lógica pura, sin red: el contrato de datos, cómo se arma el árbol, filtros, bajas, cartas, verificación. **Acá están los tests.** | `esquemas.ts`, `arbol.ts`, `vista.ts`, `poda.ts`, `correspondencia.ts`, `miArbol.ts`, `respaldo.ts` |
 | `src/escaneo/` | Convierte encabezados de mail en empresas y relaciones, y deduce la categoría (marcas conocidas → palabras del dominio/nombre → pistas en los asuntos). | `clasificador.ts`, `categorias.ts`, `dominios.ts`, `mbox.ts` |
 | `src/conexiones/` | Lo único que habla con afuera: Google y las bajas de un clic. | `google.ts`, `gmail.ts`, `escaneoGmail.ts`, `baja.ts` |
@@ -155,6 +156,8 @@ stateDiagram-v2
   [*] --> TodaviaTiene
   TodaviaTiene --> CartaEnviada: Pedir borrado (asunto con [TMD-…])
   CartaEnviada --> Respondio: respuesta en el hilo o asunto de privacidad
+  CartaEnviada --> Rebotada: aviso de mailer-daemon en el hilo
+  Rebotada --> CartaEnviada: Probar otra dirección (la que rebotó no se vuelve a proponer)
   CartaEnviada --> Vencida: pasó el plazo legal sin respuesta
   Respondio --> Borrado: "Confirmó el borrado"
   Respondio --> Rechazado: "Lo rechazó"
@@ -165,7 +168,9 @@ stateDiagram-v2
   Borrado --> [*]: las hojas caen
 ```
 
-Colores en el árbol seco: gris = todavía tiene tus datos · amarillo = carta enviada · celeste = respondió · naranja = venció · violeta = rechazado · rama pelada = borrado.
+Colores en el árbol seco: gris = todavía tiene tus datos · amarillo = carta enviada · celeste = respondió · rojo = rebotó · naranja = venció · violeta = rechazado · rama pelada = borrado.
+
+**A quién va la carta**, de más a menos confiable: catálogo propio → base abierta (datenanfragen) → direcciones desde las que te escribe (sin no-reply) → otra que encuentres vos. Las suposiciones (privacidad@…) quedan aparte y nunca se proponen de entrada. Si la empresa usa formulario web, se ofrece primero.
 
 ---
 

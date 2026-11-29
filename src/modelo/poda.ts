@@ -111,7 +111,8 @@ export function verificarAcciones(
       return a;
     }
     // Si la empresa respondió, no vence: falta que revises qué dijo.
-    if (a.tipo === "reclamo_supresion" && hoy > a.vence_el && !(a.respondio && (!a.revisada || a.respondio > a.revisada))) {
+    // Si respondió o la carta rebotó (nunca le llegó), no vence.
+    if (a.tipo === "reclamo_supresion" && hoy > a.vence_el && !a.rebote && !(a.respondio && (!a.revisada || a.respondio > a.revisada))) {
       return { ...a, estado: "vencido", respuesta: "Venció el plazo legal sin respuesta registrada" };
     }
     return a;
@@ -156,6 +157,7 @@ export type EstadoBorrado =
   | { tipo: "ninguno" }
   | { tipo: "enviado"; fecha: string; vence: string | null; nota?: string }
   | { tipo: "respondio"; fecha: string; cuando: string; posible: boolean; hilo?: string }
+  | { tipo: "rebotado"; fecha: string; para: string }
   | { tipo: "vencido"; fecha: string }
   | { tipo: "rechazado"; fecha: string }
   | { tipo: "confirmado"; fecha: string };
@@ -167,6 +169,7 @@ export function estadoBorrado(acciones: Accion[]): EstadoBorrado {
   if (a.estado === "resuelto") return { tipo: "confirmado", fecha };
   if (a.estado === "vencido") return { tipo: "vencido", fecha };
   if (a.estado === "rechazado") return { tipo: "rechazado", fecha };
+  if (a.rebote && !a.respondio) return { tipo: "rebotado", fecha, para: a.rebote_a ?? "" };
   if (a.respondio && (!a.revisada || a.respondio > a.revisada)) {
     return { tipo: "respondio", fecha, cuando: a.respondio, posible: !!a.respuesta_posible, ...(a.hilo ? { hilo: a.hilo } : {}) };
   }
@@ -261,8 +264,11 @@ const ES_MAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
 export interface Candidato {
   mail: string;
-  /** De dónde sale: del catálogo (verificado a mano), una dirección desde la que te escribe, o una suposición. */
-  origen: "catalogo" | "remitente" | "habitual";
+  /**
+   * De dónde sale: catálogo propio, base abierta (datenanfragen, verificada o no), una dirección desde
+   * la que te escribe, o una suposición (privacidad@…, puede no existir).
+   */
+  origen: "catalogo" | "base" | "base_sin_verificar" | "remitente" | "habitual";
 }
 
 /**
@@ -270,17 +276,27 @@ export interface Candidato {
  * 1. el contacto del catálogo, 2. direcciones desde las que te escribe (salvo las "no-reply"),
  * 3. las direcciones habituales de privacidad del dominio (pueden no existir: si rebota, probá otra).
  */
-export function candidatosDestinatario(contacto: string | null, dominio: string, direcciones: string[]): Candidato[] {
+export function candidatosDestinatario(
+  contacto: string | null,
+  dominio: string,
+  direcciones: string[],
+  base?: { email: string; verificado: boolean } | null,
+  rebotadas: string[] = [],
+): Candidato[] {
   const lista: Candidato[] = [];
   const sumar = (mail: string, origen: Candidato["origen"]) => {
     const m = mail.trim().toLowerCase();
-    if (ES_MAIL.test(m) && !lista.some((c) => c.mail === m)) lista.push({ mail: m, origen });
+    if (ES_MAIL.test(m) && !lista.some((c) => c.mail === m) && !rebotadas.includes(m)) lista.push({ mail: m, origen });
   };
   if (contacto) sumar(contacto, "catalogo");
+  if (base?.email) sumar(base.email, base.verificado ? "base" : "base_sin_verificar");
   for (const d of direcciones) if (!NO_RESPONDE.test(d)) sumar(d, "remitente");
   if (dominio) for (const usuario of ["privacidad", "privacy", "datospersonales"]) sumar(`${usuario}@${dominio}`, "habitual");
   return lista;
 }
+
+/** El destinatario que se propone de entrada: nunca una suposición (esas las elegís vos). */
+export const destinatarioPropuesto = (c: Candidato[]) => c.find((x) => x.origen !== "habitual")?.mail ?? "";
 
 /** Búsqueda web de la política de privacidad de la empresa, para encontrar el mail correcto. */
 export const enlacePoliticaPrivacidad = (dominio: string) =>

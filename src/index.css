@@ -331,3 +331,12 @@ html, body, #root { margin: 0; height: 100%; overflow: hidden; background: var(-
 
 .boton.mini-boton.explica:not(:disabled) { background: transparent; color: #a8b0c0; border-color: #3a4456; cursor: help; }
 .boton.mini-boton.explica:not(:disabled):hover { color: var(--cian); border-color: var(--cian); }
+.elegir-destinatario .check.catalogo span, .elegir-destinatario .check.base span { color: #39ff88; }
+.elegir-destinatario .suposiciones summary { cursor: pointer; font-size: 12px; color: var(--tenue); margin-top: 4px; }
+.elegir-destinatario .por-formulario { padding: 6px 0 8px; border-bottom: 1px solid #1d4b57; margin-bottom: 4px; }
+.elegir-destinatario .por-formulario p { margin: 0 0 6px; font-size: 12px; }
+.borrar-cuenta { margin: 8px 0; padding: 8px 10px; border: 1px dashed #1d4b57; font-size: 12px; }
+.borrar-cuenta p { margin: 4px 0; }
+.dificultad { font-size: 10px; padding: 1px 6px; border: 1px solid currentColor; }
+.dificultad.f { color: #39ff88; } .dificultad.m { color: #ffe14d; } .dificultad.d { color: #ff8a1f; } .dificultad.i { color: #ff5c7a; }
+.borrar-cuenta { overflow-wrap: anywhere; }

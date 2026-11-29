@@ -416,6 +416,7 @@ function PedidoBorrado({ entidad, acciones, cuenta, dominio, nombre, onClasifica
         {e.tipo === "confirmado" && <li className="hecho">✓ Confirmó el borrado</li>}
         {e.tipo === "rechazado" && <li className="mal">✕ Rechazó el pedido</li>}
         {e.tipo === "vencido" && <li className="mal">Venció sin respuesta</li>}
+        {e.tipo === "rebotado" && <li className="mal">✕ Rebotó: {e.para || "la dirección"} no existe. Probá otra con "Probar otra dirección".</li>}
         {e.tipo === "enviado" && e.nota && <li>{e.nota}</li>}
       </ol>
 

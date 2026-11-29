@@ -5,8 +5,9 @@
 import { useState } from "react";
 import type { Nodo } from "../modelo/arbol";
 import type { Plantilla } from "../modelo/esquemas";
-import { enlaceBorrador, enlaceGmailRedactar, parsearMailto, QUE_PASA, type Candidato, type EstadoBorrado, type PlanBaja } from "../modelo/poda";
+import { destinatarioPropuesto, enlaceBorrador, enlaceGmailRedactar, parsearMailto, QUE_PASA, type Candidato, type EstadoBorrado, type PlanBaja } from "../modelo/poda";
 import { ElegirDestinatario } from "./ElegirDestinatario";
+import { NOMBRE_DIFICULTAD, type BorrarCuenta } from "../modelo/fuentes";
 import type { CartaGenerada } from "../modelo/plantillas";
 import { enviarBajaUnClic } from "../conexiones/baja";
 import { botonBaja, botonBorrado } from "./botones";
@@ -19,6 +20,10 @@ export interface PropsAcciones {
   /** A quién mandar la carta, del más confiable al menos. */
   candidatos: Candidato[];
   dominio: string;
+  /** Formulario web de privacidad (base abierta), si la empresa usa uno. */
+  formulario?: string;
+  /** Cómo borrar la cuenta desde su sitio (JustDeleteMe), si se conoce. */
+  borrarCuenta?: BorrarCuenta | null;
   retencion: string | null;
   esDemo: boolean;
   cuenta: string;
@@ -34,7 +39,7 @@ export function AccionesEmpresa(p: PropsAcciones) {
   const [paso, setPaso] = useState<Paso>(null);
   const [nombre, setNombre] = useState(p.nombre);
   const [copiado, setCopiado] = useState(false);
-  const [para, setPara] = useState(p.candidatos[0]?.mail ?? "");
+  const [para, setPara] = useState(destinatarioPropuesto(p.candidatos));
   const id = p.nodo.entidad_id ?? p.nodo.id;
   const baja = botonBaja(p.nodo, p.plan);
   const borrado = botonBorrado(p.borrado, p.retencion);
@@ -74,6 +79,19 @@ export function AccionesEmpresa(p: PropsAcciones) {
       <p className="tenue que-pasa">
         <span className={`chip-metodo ${p.plan.metodo}`}>{QUE_PASA[p.plan.metodo].corto}</span> {baja.habilitado ? QUE_PASA[p.plan.metodo].largo : baja.detalle}
       </p>
+
+      {p.borrarCuenta && paso === null && (
+        <div className="borrar-cuenta">
+          <p>
+            <strong>Borrar la cuenta en su sitio</strong> <span className={`dificultad ${p.borrarCuenta.dificultad}`}>{NOMBRE_DIFICULTAD[p.borrarCuenta.dificultad]}</span>
+          </p>
+          {p.borrarCuenta.notas && <p className="tenue">{p.borrarCuenta.notas}</p>}
+          {p.borrarCuenta.url && p.borrarCuenta.dificultad !== "i" && (
+            <a className="link" href={p.borrarCuenta.url} target="_blank" rel="noopener noreferrer">Ir a la página para borrar la cuenta ↗</a>
+          )}
+          <p className="tenue pie">Dato de JustDeleteMe. Cerrar la cuenta no siempre borra todo: si querés constancia, pedí también el borrado.</p>
+        </div>
+      )}
 
       {paso === "sin_baja" && (
         <div className="tarjeta-paso">
@@ -139,7 +157,14 @@ export function AccionesEmpresa(p: PropsAcciones) {
           <div className="tarjeta-paso">
             <p className="tenue">{armada.plantilla.referencias_legales[0]} · plazo: {armada.plantilla.plazo_respuesta_dias} días {armada.plantilla.tipo_plazo}</p>
             <pre className="carta">{armada.carta.cuerpo}</pre>
-            <ElegirDestinatario candidatos={p.candidatos} valor={para} onCambio={setPara} dominio={p.dominio} />
+            <ElegirDestinatario
+              candidatos={p.candidatos}
+              valor={para}
+              onCambio={setPara}
+              dominio={p.dominio}
+              formulario={p.formulario}
+              onPorFormulario={() => { p.onReclamoRegistrado(id, armada.plantilla); setPaso("carta_lista"); }}
+            />
             <div className="acciones-poda">
               <a className="boton chico principal" href={enlaceGmailRedactar({ para: para || null, asunto: armada.carta.asunto, cuerpo: armada.carta.cuerpo, cuenta: p.cuenta })} target="_blank" rel="noopener noreferrer">
                 Abrir borrador en Gmail ↗

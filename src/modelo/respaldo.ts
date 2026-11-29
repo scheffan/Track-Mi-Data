@@ -77,6 +77,7 @@ const ESTADO_BORRADO: Record<string, string> = {
   enviado: "Carta enviada, esperando respuesta",
   vencido: "Venció el plazo sin respuesta",
   rechazado: "Rechazado por la empresa",
+  rebotado: "La carta rebotó (dirección inexistente)",
   confirmado: "Borrado confirmado por la empresa",
 };
 

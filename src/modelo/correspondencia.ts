@@ -55,6 +55,9 @@ export function entidadDeCarta(carta: CartaEnviada, entidades: Entidad[], domini
  *  - respuesta en el hilo de la carta (con código) → respondió, seguro;
  *  - mail de la empresa con asunto de privacidad después de la carta → posible respuesta.
  */
+/** Aviso automático de "no se pudo entregar" (la dirección no existe). */
+export const ES_REBOTE = /mailer-daemon|postmaster|mail delivery|no-?reply-?bounce/i;
+
 export function anotarRespuestas(
   acciones: Accion[],
   cartas: CartaEnviada[],
@@ -64,7 +67,10 @@ export function anotarRespuestas(
   return acciones.map((a) => {
     if (a.tipo === "baja_newsletter" || !a.fecha_envio) return a;
     const carta = a.codigo ? porCodigo.get(a.codigo) : undefined;
-    const primera = carta?.respuestas.filter((r) => r.fecha >= a.fecha_envio!).sort((x, y) => x.fecha.localeCompare(y.fecha))[0];
+    const posteriores = (carta?.respuestas ?? []).filter((r) => r.fecha >= a.fecha_envio!).sort((x, y) => x.fecha.localeCompare(y.fecha));
+    const primera = posteriores.find((r) => !ES_REBOTE.test(r.de));
+    const rebote = posteriores.find((r) => ES_REBOTE.test(r.de));
+    if (!primera && rebote) return { ...a, rebote: rebote.fecha, rebote_a: carta!.para, hilo: carta!.hilo };
     if (primera) return { ...a, respondio: primera.fecha, respuesta_posible: false, hilo: carta!.hilo };
     const posible = privacidadDe(a.hallazgo_id);
     if (posible && posible > a.fecha_envio) return { ...a, respondio: posible, respuesta_posible: true, ...(carta ? { hilo: carta.hilo } : {}) };

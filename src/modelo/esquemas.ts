@@ -220,6 +220,9 @@ export const Accion = z
     respuesta_posible: z.boolean().optional(),
     /** Hilo de Gmail de la carta, para abrir la respuesta. */
     hilo: z.string().optional(),
+    /** La carta rebotó (la dirección no existe): fecha y a qué dirección. */
+    rebote: z.string().optional(),
+    rebote_a: z.string().optional(),
     /** Hasta qué fecha revisaste las respuestas (ej. "pide más datos": se sigue esperando). */
     revisada: z.string().optional(),
   })

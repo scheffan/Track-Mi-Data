@@ -13,6 +13,7 @@ import { useRef, useState } from "react";
 import type { Nodo } from "../modelo/arbol";
 import type { Plantilla } from "../modelo/esquemas";
 import {
+  destinatarioPropuesto,
   enlaceBorrador,
   enlaceGmailRedactar,
   parsearMailto,
@@ -35,6 +36,7 @@ interface Props {
   borradoDe: (entidadId: string) => EstadoBorrado;
   cartaDe: (entidadId: string) => { plantilla: Plantilla; carta: CartaGenerada } | null;
   candidatosDe: (entidadId: string) => Candidato[];
+  formularioDe: (entidadId: string) => string | undefined;
   dominioDe: (entidadId: string) => string;
   /** Si la ley obliga a la empresa a guardar los datos, el motivo (no corresponde pedir el borrado). */
   retencionDe: (entidadId: string) => string | null;
@@ -283,7 +285,7 @@ export function Poda(p: Props) {
         const id = fase.cola[fase.indice];
         const armada = p.cartaDe(id);
         const candidatos = p.candidatosDe(id);
-        const destinatario = (para[id] ?? candidatos[0]?.mail ?? "") || null;
+        const destinatario = (para[id] ?? destinatarioPropuesto(candidatos)) || null;
         const retencion = p.retencionDe(id);
         if (retencion) {
           return (
@@ -305,9 +307,11 @@ export function Poda(p: Props) {
                 <pre className="carta">{armada.carta.cuerpo}</pre>
                 <ElegirDestinatario
                   candidatos={candidatos}
-                  valor={para[id] ?? candidatos[0]?.mail ?? ""}
+                  valor={para[id] ?? destinatarioPropuesto(candidatos)}
                   onCambio={(m) => setPara((x) => ({ ...x, [id]: m }))}
                   dominio={p.dominioDe(id)}
+                  formulario={p.formularioDe(id)}
+                  onPorFormulario={() => { p.onReclamoRegistrado(id, armada.plantilla); avanzar(true); }}
                 />
                 <div className="acciones-poda">
                   <a
