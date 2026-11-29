@@ -328,3 +328,6 @@ html, body, #root { margin: 0; height: 100%; overflow: hidden; background: var(-
 .elegir-destinatario legend { padding: 0 4px; font-size: 12px; color: var(--cian); }
 .elegir-destinatario .check { display: flex; gap: 6px; align-items: flex-start; font-size: 12px; word-break: break-all; }
 .elegir-destinatario .pie { margin: 4px 0 0; }
+
+.boton.mini-boton.explica:not(:disabled) { background: transparent; color: #a8b0c0; border-color: #3a4456; cursor: help; }
+.boton.mini-boton.explica:not(:disabled):hover { color: var(--cian); border-color: var(--cian); }

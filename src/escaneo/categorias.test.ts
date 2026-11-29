@@ -14,6 +14,8 @@ describe("Categoría deducida", () => {
     expect(categoriaDeducida(rem({ dominio: "farmacity.com" }))).toBe("salud");
     expect(categoriaDeducida(rem({ dominio: "telecentro.net.ar" }))).toBe("hogar");
     expect(categoriaDeducida(rem({ dominio: "smiles.com.ar" }))).toBe("viajes");
+    expect(categoriaDeducida(rem({ dominio: "sheinnotice.com" }))).toBe("compras");
+    expect(categoriaDeducida(rem({ dominio: "info-farmacity.com.ar" }))).toBe("salud");
   });
 
   it("usa palabras del dominio o del nombre del remitente", () => {

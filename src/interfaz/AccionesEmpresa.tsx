@@ -28,7 +28,7 @@ export interface PropsAcciones {
   onReclamoRegistrado: (entidadId: string, plantilla: Plantilla) => void;
 }
 
-type Paso = null | "baja_enviando" | "baja_manual" | "baja_lista" | "nombre" | "carta" | "carta_lista" | "error";
+type Paso = null | "sin_baja" | "baja_enviando" | "baja_manual" | "baja_lista" | "nombre" | "carta" | "carta_lista" | "error";
 
 export function AccionesEmpresa(p: PropsAcciones) {
   const [paso, setPaso] = useState<Paso>(null);
@@ -59,7 +59,12 @@ export function AccionesEmpresa(p: PropsAcciones) {
   return (
     <div className="acciones-empresa">
       <div className="fila-botones">
-        <button className={`boton mini-boton ${baja.aviso ? "aviso" : ""}`} disabled={!baja.habilitado || ocupado} title={baja.detalle ?? QUE_PASA[p.plan.metodo].largo} onClick={desuscribir}>
+        <button
+          className={`boton mini-boton ${baja.aviso ? "aviso" : ""} ${!baja.habilitado && p.plan.metodo === "ninguno" ? "explica" : ""}`}
+          disabled={(!baja.habilitado && p.plan.metodo !== "ninguno") || ocupado}
+          title={baja.detalle ?? QUE_PASA[p.plan.metodo].largo}
+          onClick={() => (baja.habilitado ? desuscribir() : setPaso(paso === "sin_baja" ? null : "sin_baja"))}
+        >
           {baja.texto}
         </button>
         <button className={`boton mini-boton ${borrado.aviso ? "aviso" : ""}`} disabled={!borrado.habilitado || ocupado} title={borrado.detalle ?? "Te armamos la carta legal y la enviás desde tu Gmail."} onClick={pedirBorrado}>
@@ -70,6 +75,16 @@ export function AccionesEmpresa(p: PropsAcciones) {
         <span className={`chip-metodo ${p.plan.metodo}`}>{QUE_PASA[p.plan.metodo].corto}</span> {baja.habilitado ? QUE_PASA[p.plan.metodo].largo : baja.detalle}
       </p>
 
+      {paso === "sin_baja" && (
+        <div className="tarjeta-paso">
+          <p><strong>No hay de qué desuscribirse.</strong> Sus mails no traen el enlace de baja: suelen ser mails de cuenta (verificación, seguridad, compras), no publicidad.</p>
+          <p className="tenue">Si querés que dejen de tener tus datos, lo que corresponde es <strong>Pedir borrado</strong> (o cerrar la cuenta desde su sitio). Si igual te mandan publicidad, buscá el enlace "darse de baja" al pie de uno de sus mails.</p>
+          <div className="acciones-poda">
+            <button className="boton chico principal" onClick={pedirBorrado} disabled={!borrado.habilitado}>Pedir borrado</button>
+            <button className="boton chico" onClick={() => setPaso(null)}>Entendido</button>
+          </div>
+        </div>
+      )}
       {paso === "baja_enviando" && <p className="tenue">Pidiendo la baja…</p>}
       {paso === "baja_lista" && (
         <p className="exito">✓ Baja pedida. La rama pasa al árbol seco; en tu próximo escaneo después de 48 h verificamos que no te escriban más.</p>

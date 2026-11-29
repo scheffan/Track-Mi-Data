@@ -90,9 +90,15 @@ export function categoriaPorPistas(pistas: Partial<Record<Categoria, number>> | 
   return mejor && mejor[1] >= 2 ? mejor[0] : null;
 }
 
+/** Marcas de 5+ letras (las cortas como "flow" o "modo" darían falsos positivos), de la más larga a la más corta: para encontrarlas dentro de dominios como "sheinnotice". */
+const MARCAS_LARGAS = Object.keys(MARCAS).filter((m) => m.length >= 5).sort((a, b) => b.length - a.length);
+
 export function categoriaPorNombre(dominio: string, nombres: string[]): Categoria | null {
   const marca = dominio.split(".")[0].replace(/-/g, "");
   if (MARCAS[marca]) return MARCAS[marca];
+  // "sheinnotice", "mailgalicia", "info-farmacity": la marca va al principio o al final.
+  const contenida = MARCAS_LARGAS.find((m) => marca.startsWith(m) || marca.endsWith(m));
+  if (contenida) return MARCAS[contenida];
   const texto = `${dominio} ${nombres.join(" ")}`.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
   return PALABRAS_NOMBRE.find(([, re]) => re.test(texto))?.[0] ?? null;
 }
