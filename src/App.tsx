@@ -15,7 +15,9 @@ import { PanelNodo } from "./interfaz/PanelNodo";
 import { Explorador } from "./interfaz/Explorador";
 import { calcularVista, hermanos, SIN_FILTROS, vecino, type Filtros } from "./modelo/vista";
 import { Poda } from "./interfaz/Poda";
-import { accionBajaEnviada, accionReclamoEnviado, cartaParaEntidad, planBaja, type ModoPoda, type PlanBaja } from "./modelo/poda";
+import { accionBajaEnviada, accionReclamoEnviado, cartaParaEntidad, confirmarBorrado, estadoBorrado, planBaja, type PlanBaja } from "./modelo/poda";
+import { armarRespaldo, descargar, informeCsv, leerRespaldo, unirRespaldo } from "./modelo/respaldo";
+import { Buscador } from "./interfaz/Buscador";
 import type { Accion, Plantilla } from "./modelo/esquemas";
 
 const catalogoDemo = cargarCatalogo(true);
@@ -57,7 +59,8 @@ export default function App() {
   const [explorador, setExplorador] = useState(false);
   const [bolsa, setBolsa] = useState<string[]>([]);
   const [podaAbierta, setPodaAbierta] = useState(false);
-  const [modoPoda, setModoPoda] = useState<ModoPoda>("desuscribir");
+  const [menuRespaldo, setMenuRespaldo] = useState(false);
+  const archivoRespaldo = useRef<HTMLInputElement>(null);
   const [nombre, setNombre] = useState(() => {
     try {
       return localStorage.getItem("track-mi-data:nombre") ?? "";
@@ -77,7 +80,9 @@ export default function App() {
   const nodo = seleccion ? arbol.nodos.find((n) => n.id === seleccion) ?? null : null;
   const hojas = arbol.nodos.filter((n) => n.nivel === "hoja");
   const caidas = hojas.filter((n) => n.cae).length;
-  const empresas = arbol.nodos.filter((n) => n.nivel === "rama").length;
+  const todasLasRamas = arbol.nodos.filter((n) => n.nivel === "rama");
+  const podadas = todasLasRamas.filter((n) => n.podada).length;
+  const empresas = todasLasRamas.length;
   const hojasDe = (ramaId: string) => hojas.filter((h) => h.entidad_id === ramaId);
 
   const bolsaSet = useMemo(() => new Set(bolsa), [bolsa]);
@@ -245,6 +250,40 @@ export default function App() {
     setAviso(soloDatos ? "Hoja marcada como borrada." : "Todo el follaje marcado como borrado.");
   };
 
+  /** La empresa respondió que borró tus datos (solo en mi árbol; en la demo se simula). */
+  const confirmarBorradoDe = (entidadId: string) => {
+    const ids = new Set(datos.hallazgos.filter((h) => h.entidad_id === entidadId).map((h) => h.id));
+    setMiArbol((m) => (m ? { ...m, acciones: confirmarBorrado(m.acciones, ids, hoy()) } : m));
+    setAviso("Listo: marcado como borrado por la empresa.");
+  };
+
+  const accionesDe = (entidadId: string) => {
+    const hs = new Set(datos.hallazgos.filter((h) => h.entidad_id === entidadId).map((h) => h.id));
+    return datos.acciones.filter((a) => hs.has(a.hallazgo_id));
+  };
+
+  // ---------- Respaldo ----------
+  const exportarRespaldo = () => {
+    if (!miArbol) return;
+    descargar(`track-mi-data-respaldo-${hoy()}.json`, JSON.stringify(armarRespaldo(miArbol, hoy()), null, 2), "application/json");
+    setMenuRespaldo(false);
+  };
+  const exportarInforme = () => {
+    const filas = todasLasRamas.map((r) => ({ empresa: r.etiqueta, dominio: remitenteDe?.get(r.id)?.dominio ?? "", acciones: accionesDe(r.id) }));
+    descargar(`track-mi-data-pedidos-${hoy()}.csv`, informeCsv(filas, miArbol?.email ?? "", hoy()), "text/csv;charset=utf-8");
+    setMenuRespaldo(false);
+  };
+  const importarRespaldo = async (archivo: File | undefined) => {
+    if (!archivo) return;
+    const r = leerRespaldo(await archivo.text());
+    setMenuRespaldo(false);
+    if (!r.ok) return setEscaneo({ progreso: null, error: r.motivo });
+    setMiArbol((m) => unirRespaldo(m, r.arbol));
+    setModo("mio");
+    setAbiertos(null);
+    setEscaneo({ progreso: null, error: null, resumen: `Respaldo importado: ${r.arbol.acciones.length} pedidos de ${r.arbol.email}. No se perdió nada de lo que ya tenías.` });
+  };
+
   const descartar = (entidadId: string) => {
     if (!miArbol) return;
     setMiArbol({ ...miArbol, descartadas: [...miArbol.descartadas, entidadId] });
@@ -353,8 +392,14 @@ export default function App() {
           </p>
         )}
         <p className="contador">
-          {empresas} empresas · {caidas} de {hojas.length} copias de tus datos borradas
+          {empresas - podadas} en el árbol{podadas ? ` · ${podadas} podadas` : ""} · {caidas} de {hojas.length} copias de tus datos borradas
         </p>
+        <Buscador
+          ramas={todasLasRamas}
+          remitenteDe={remitenteDe}
+          cuenta={modo === "mio" ? miArbol?.email ?? "" : ""}
+          onElegir={(id) => elegir(id)}
+        />
       </header>
 
       <div className="controles">
@@ -378,6 +423,23 @@ export default function App() {
         <button className="boton chico" onClick={() => setMostrarEtiquetas((v) => !v)}>
           {mostrarEtiquetas ? "Ocultar nombres" : "Mostrar nombres"}
         </button>
+        <div className="menu-respaldo">
+          <button className={`boton chico ${menuRespaldo ? "activo" : ""}`} onClick={() => setMenuRespaldo((v) => !v)} aria-expanded={menuRespaldo}>
+            Respaldo ▾
+          </button>
+          {menuRespaldo && (
+            <div className="menu">
+              <p className="tenue">Tu árbol vive solo en este navegador. Recargar no lo borra, pero limpiar el navegador o cambiar de computadora sí.</p>
+              <button className="boton chico" onClick={exportarInforme} disabled={modo !== "mio"}>Descargar informe de pedidos (.csv)</button>
+              <small className="tenue">Planilla con cada baja y pedido de borrado, fechas y plazos. Sirve como constancia para reclamar.</small>
+              <button className="boton chico" onClick={exportarRespaldo} disabled={!miArbol}>Descargar respaldo (.json)</button>
+              <small className="tenue">Todo tu árbol, para recuperarlo en otro navegador. Guardalo en un lugar privado: tiene tus remitentes.</small>
+              <button className="boton chico" onClick={() => archivoRespaldo.current?.click()}>Importar respaldo…</button>
+              <small className="tenue">Se suma a lo que ya tenés: no se pierde ningún pedido.</small>
+              <input ref={archivoRespaldo} type="file" accept="application/json,.json" hidden onChange={(e) => { importarRespaldo(e.target.files?.[0]); e.target.value = ""; }} />
+            </div>
+          )}
+        </div>
         {modo === "demo" ? (
           <button className="boton chico" onClick={() => { setDatosDemo(datosDemo); seleccionar(null); }}>Reiniciar demo</button>
         ) : (
@@ -437,9 +499,8 @@ export default function App() {
 
       {podaAbierta ? (
         <Poda
-          modo={modoPoda}
-          onModo={setModoPoda}
           bolsa={bolsa}
+          borradoDe={(id) => estadoBorrado(accionesDe(id))}
           nodoDe={(id) => arbol.nodos.find((n) => n.id === id)}
           planDe={planDe}
           cartaDe={cartaDe}
@@ -458,14 +519,6 @@ export default function App() {
           onReclamoRegistrado={reclamoRegistrado}
           onSeleccionar={(id) => elegir(id)}
           onMinimizar={() => setPodaAbierta(false)}
-          estadoDe={(id) => {
-            const hs = new Set(datos.hallazgos.filter((h) => h.entidad_id === id).map((h) => h.id));
-            const ultima = datos.acciones.filter((a) => hs.has(a.hallazgo_id) && a.fecha_envio).sort((a, b) => (b.fecha_envio ?? "").localeCompare(a.fecha_envio ?? ""))[0];
-            if (!ultima) return null;
-            const f = ultima.fecha_envio!.split("-").reverse().slice(0, 2).join("/");
-            const que = ({ baja_newsletter: "baja pedida", reclamo_supresion: "carta enviada", opt_out_broker: "opt-out pedido", cierre_cuenta: "cierre pedido" } as Record<string, string>)[ultima.tipo] ?? "pedido enviado";
-            return `${que} el ${f}${ultima.estado === "vencido" ? " · venció" : ultima.estado === "resuelto" ? " · cumplida" : ""}`;
-          }}
         />
       ) : (
         bolsa.length > 0 && (
@@ -494,6 +547,7 @@ export default function App() {
           remitente={remitenteDe?.get(nodo.entidad_id ?? "")}
           cuenta={modo === "mio" ? miArbol?.email ?? "" : ""}
           conPoda={podaAbierta}
+          onConfirmarBorrado={modo === "mio" ? confirmarBorradoDe : undefined}
         />
       )}
     </div>

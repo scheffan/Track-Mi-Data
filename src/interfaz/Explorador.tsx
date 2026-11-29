@@ -131,10 +131,10 @@ export function Explorador(props: Props) {
       <p className="tenue atajos">↑ ↓ recorrer · Espacio o Ctrl+clic: sumar a la poda</p>
 
       <ul className="lista-empresas" ref={lista}>
-        {coincidencias.slice(0, MAX_LISTA).map((r) => {
+        {[...coincidencias.filter((r) => !r.podada), ...coincidencias.filter((r) => r.podada)].slice(0, MAX_LISTA).map((r, i, todas) => {
           const nv = nivel(r.prioridad);
           return (
-            <li key={r.id} className={`${seleccion === r.id ? "elegida" : ""} ${bolsa.has(r.id) ? "en-bolsa" : ""}`}>
+            <li key={r.id} className={`${seleccion === r.id ? "elegida" : ""} ${bolsa.has(r.id) ? "en-bolsa" : ""} ${r.podada ? "podada" : ""} ${r.podada && !todas[i - 1]?.podada ? "primera-podada" : ""}`}>
               <input
                 type="checkbox"
                 className="casilla"
@@ -146,7 +146,7 @@ export function Explorador(props: Props) {
                 <span className={`prioridad ${nv}`} title={`Prioridad ${nv} (${r.prioridad} puntos)`}>{nv}</span>
                 <span className="nombre-empresa">
                   {r.etiqueta}
-                  <small>{r.categoria ? NOMBRE_CATEGORIA[r.categoria] : ""}</small>
+                  <small>{r.podada ? `✂ podada · baja ${r.baja.tipo !== "ninguna" ? r.baja.fecha.split("-").reverse().slice(0, 2).join("/") : ""}` : r.categoria ? NOMBRE_CATEGORIA[r.categoria] : ""}</small>
                 </span>
                 <span className="puntos-datos" aria-label="Datos que tiene">
                   {hojasDe(r.id).map((h) => (

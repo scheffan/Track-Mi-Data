@@ -14,7 +14,7 @@
  * El ángulo que ocupa cada rama gruesa es proporcional a cuántas empresas muestra:
  * una rama abierta con 100 empresas tiene lugar; las cerradas ocupan poco.
  */
-import type { Arbol, Nodo } from "../modelo/arbol";
+import { ID_PODADAS, type Arbol, type Nodo } from "../modelo/arbol";
 import { ORDEN_FAMILIAS } from "../modelo/datos";
 
 export type Vec3 = [number, number, number];
@@ -22,6 +22,8 @@ export type Vec3 = [number, number, number];
 export const Y_SUELO = 0;
 export const POS_NUCLEO: Vec3 = [0, Y_SUELO, 0];
 export const POS_INTERNET: Vec3 = [0, 5, 0];
+/** Montón de ramas podadas: en el piso, al costado y lejos de las raíces, para no estorbar. */
+export const POS_PODADAS: Vec3 = [-9, Y_SUELO + 0.25, 6];
 
 const ORDEN_CATEGORIAS = [
   "finanzas", "estado", "servicio", "cuenta_vieja", "red_social", "laboral", "suscripcion", "articulo", "broker", "desconocida",
@@ -63,7 +65,7 @@ export function disponer(arbol: Arbol): Map<string, Vec3> {
   });
 
   // Ramas gruesas: cada una ocupa un ángulo proporcional a las empresas que muestra.
-  const grupos = de("grupo").sort(
+  const grupos = de("grupo").filter((g) => g.id !== ID_PODADAS).sort(
     (a, b) => ORDEN_CATEGORIAS.indexOf(a.categoria ?? "") - ORDEN_CATEGORIAS.indexOf(b.categoria ?? ""),
   );
   const ramas = de("rama");
@@ -96,6 +98,16 @@ export function disponer(arbol: Arbol): Map<string, Vec3> {
     }
     inicio += ancho;
   });
+
+  // Ramas podadas: tiradas en el piso alrededor del montón, en espiral, sin follaje.
+  if (arbol.nodos.some((n) => n.id === ID_PODADAS)) {
+    pos.set(ID_PODADAS, POS_PODADAS);
+    ramas.filter((r) => r.grupo === ID_PODADAS).sort(porId).forEach((r, k) => {
+      const a = k * 2.39996; // ángulo áureo: reparte parejo sin pisarse
+      const radio = 0.9 + 0.38 * Math.sqrt(k);
+      pos.set(r.id, [POS_PODADAS[0] + Math.cos(a) * radio, Y_SUELO + 0.12, POS_PODADAS[2] + Math.sin(a) * radio]);
+    });
+  }
 
   // Follaje: las hojas de cada rama forman un racimo chico, hacia afuera y arriba de su rama.
   for (const rama of ramas) {

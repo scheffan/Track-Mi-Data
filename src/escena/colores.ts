@@ -40,3 +40,6 @@ export const COLOR_NUCLEO = "#ffffff";
 export const COLOR_INTERNET = "#00e5ff";
 export const COLOR_FONDO = "#04050b";
 export const COLOR_APAGADO = "#5b6478";
+
+/** Ramas podadas (te desuscribiste): grises, en el piso. */
+export const COLOR_PODADA = "#8a94a8";

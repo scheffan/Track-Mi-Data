@@ -204,6 +204,8 @@ export const Accion = z
     fecha_envio: fecha.nullable(),
     vence_el: fecha.nullable(),
     respuesta: z.string().optional(),
+    /** Por qué venció una baja: siguió mandando publicidad o te volviste a suscribir. Lo calcula el escaneo. */
+    motivo: z.enum(["sigue_escribiendo", "resuscripcion"]).optional(),
   })
   .refine((a) => a.estado === "pendiente" || a.fecha_envio !== null, {
     message: "Una acción enviada necesita fecha de envío",

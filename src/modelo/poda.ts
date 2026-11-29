@@ -77,10 +77,12 @@ export function accionReclamoEnviado(hallazgoId: string, plantilla: Plantilla, h
 }
 
 /**
- * Verificación con el siguiente escaneo:
- * - baja enviada y la empresa te siguió escribiendo después del plazo → vencida (no cumplió);
- * - baja enviada, el plazo pasó y no escribió más → resuelta;
- * - reclamo de borrado sin respuesta después del plazo legal → vencido (toca reclamar a la AAIP).
+ * Verificación con cada escaneo. No podemos saber si la empresa procesó la baja (no nos contesta):
+ * lo deducimos de tus mails. La prueba es el silencio.
+ *  - Te llegó un mail de alta/bienvenida después de la baja → te volviste a suscribir.
+ *  - Te siguió llegando PUBLICIDAD después del plazo → no cumplió.
+ *  - Pasó el plazo y no llegó publicidad → verificado.
+ * Los recibos o avisos de seguridad no cuentan: la empresa puede seguir mandándolos legalmente.
  */
 export function verificarAcciones(
   acciones: Accion[],
@@ -91,9 +93,19 @@ export function verificarAcciones(
   return acciones.map((a) => {
     if (a.estado !== "enviado" || !a.vence_el) return a;
     if (a.tipo === "baja_newsletter") {
-      const ultimo = remitenteDe(a.hallazgo_id)?.ultimo;
-      if (ultimo && ultimo > a.vence_el) return { ...a, estado: "vencido", respuesta: `Siguió escribiendo (último mail: ${ultimo})` };
-      if (fechaEscaneo > a.vence_el) return { ...a, estado: "resuelto", respuesta: "No volvió a escribir después del plazo" };
+      const r = remitenteDe(a.hallazgo_id);
+      // Árboles escaneados con versiones viejas no tienen "ultimoPublicidad": se usa el último mail.
+      const publicidad = r?.ultimoPublicidad !== undefined ? r.ultimoPublicidad : r?.ultimo;
+      const alta = r?.ultimaSuscripcion;
+      if (alta && a.fecha_envio && alta > a.fecha_envio) {
+        return { ...a, estado: "vencido", motivo: "resuscripcion", respuesta: `Te volviste a suscribir (mail de alta del ${corta(alta)})` };
+      }
+      if (publicidad && publicidad > a.vence_el) {
+        return { ...a, estado: "vencido", motivo: "sigue_escribiendo", respuesta: `Siguió mandando publicidad (último: ${corta(publicidad)})` };
+      }
+      if (fechaEscaneo > a.vence_el) {
+        return { ...a, estado: "resuelto", respuesta: `Sin publicidad desde el ${corta(a.fecha_envio!)} (verificado en el escaneo del ${corta(fechaEscaneo)})` };
+      }
       return a;
     }
     if (a.tipo === "reclamo_supresion" && hoy > a.vence_el) {
@@ -102,6 +114,74 @@ export function verificarAcciones(
     return a;
   });
 }
+
+/** "2026-11-29" → "29/11". */
+export function corta(fecha: string): string {
+  const [, m, d] = fecha.slice(0, 10).split("-");
+  return `${d}/${m}`;
+}
+
+const masNueva = (acciones: Accion[]) =>
+  [...acciones].sort((a, b) => (b.fecha_envio ?? "").localeCompare(a.fecha_envio ?? "") || b.id.localeCompare(a.id))[0];
+
+/** Dónde está la baja de una empresa. Solo cuenta el pedido más reciente. */
+export type EstadoBaja =
+  | { tipo: "ninguna" }
+  | { tipo: "esperando"; fecha: string; vence: string }
+  | { tipo: "verificada"; fecha: string; detalle: string }
+  | { tipo: "sigue_escribiendo"; fecha: string; detalle: string }
+  | { tipo: "resuscripcion"; fecha: string; detalle: string };
+
+export function estadoBaja(acciones: Accion[]): EstadoBaja {
+  const a = masNueva(acciones.filter((x) => x.tipo === "baja_newsletter" && x.fecha_envio));
+  if (!a) return { tipo: "ninguna" };
+  const fecha = a.fecha_envio!;
+  if (a.estado === "resuelto") return { tipo: "verificada", fecha, detalle: a.respuesta ?? "Verificada" };
+  if (a.estado === "vencido") {
+    return a.motivo === "resuscripcion"
+      ? { tipo: "resuscripcion", fecha, detalle: a.respuesta ?? "Te volviste a suscribir" }
+      : { tipo: "sigue_escribiendo", fecha, detalle: a.respuesta ?? "Siguió escribiendo" };
+  }
+  return { tipo: "esperando", fecha, vence: a.vence_el ?? fecha };
+}
+
+/** Podada = te desuscribiste y no hay señales de que siga escribiendo: sale del árbol vivo. */
+export const estaPodada = (e: EstadoBaja) => e.tipo === "esperando" || e.tipo === "verificada";
+
+/** Dónde está el pedido de borrado (carta legal o equivalente) de una empresa. */
+export type EstadoBorrado =
+  | { tipo: "ninguno" }
+  | { tipo: "enviado"; fecha: string; vence: string | null }
+  | { tipo: "vencido"; fecha: string }
+  | { tipo: "rechazado"; fecha: string }
+  | { tipo: "confirmado"; fecha: string };
+
+export function estadoBorrado(acciones: Accion[]): EstadoBorrado {
+  const a = masNueva(acciones.filter((x) => x.tipo !== "baja_newsletter" && x.fecha_envio));
+  if (!a) return { tipo: "ninguno" };
+  const fecha = a.fecha_envio!;
+  if (a.estado === "resuelto") return { tipo: "confirmado", fecha };
+  if (a.estado === "vencido") return { tipo: "vencido", fecha };
+  if (a.estado === "rechazado") return { tipo: "rechazado", fecha };
+  return { tipo: "enviado", fecha, vence: a.vence_el };
+}
+
+/** La empresa respondió que borró tus datos: el pedido de borrado pasa a resuelto. */
+export function confirmarBorrado(acciones: Accion[], hallazgoIds: Set<string>, hoy: string): Accion[] {
+  return acciones.map((a) =>
+    hallazgoIds.has(a.hallazgo_id) && a.tipo !== "baja_newsletter" && a.estado !== "resuelto" && a.fecha_envio
+      ? { ...a, estado: "resuelto", respuesta: `La empresa confirmó el borrado (${corta(hoy)})` }
+      : a,
+  );
+}
+
+/** Qué le vas a tener que hacer vos, según el método. Se muestra ANTES de tocar el botón. */
+export const QUE_PASA: Record<MetodoBaja, { corto: string; largo: string }> = {
+  un_clic: { corto: "⚡ Automática", largo: "Se hace sola: no tenés que hacer nada." },
+  enlace: { corto: "↗ Te abre su página", largo: "Te abre la página de baja de la empresa y confirmás ahí." },
+  mail: { corto: "✉ Borrador en Gmail", largo: "Te abre un mail de baja listo en Gmail y lo enviás vos." },
+  ninguno: { corto: "— Sin baja", largo: "No ofrece baja en sus mails: solo podés pedir el borrado." },
+};
 
 /** Qué ley usar para la carta: la de la empresa si es europea, si no la argentina. */
 export function jurisdiccionPara(entidad: Entidad): Jurisdiccion {

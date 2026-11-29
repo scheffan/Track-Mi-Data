@@ -233,3 +233,55 @@ html, body, #root { margin: 0; height: 100%; overflow: hidden; background: var(-
 .siguiente-paso { margin-top: 10px; padding-top: 10px; border-top: 1px solid #1d4b57; }
 .siguiente-paso p { margin: 0 0 8px; }
 .poda input[type="text"], .poda input:not([type]) { width: 100%; box-sizing: border-box; }
+
+/* ---------- Buscador ---------- */
+.titulo .buscador-global { pointer-events: auto; position: relative; margin-top: 10px; width: 320px; max-width: 70vw; }
+.buscador-global .buscador { width: 100%; box-sizing: border-box; }
+.sugerencias { position: absolute; z-index: 30; top: 100%; left: 0; right: 0; margin: 2px 0 0; padding: 4px 0; list-style: none;
+  background: rgba(4, 5, 11, 0.96); border: 1px solid var(--cian); box-shadow: 0 0 16px rgba(0, 229, 255, 0.25); }
+.sugerencias button { width: 100%; display: flex; justify-content: space-between; gap: 8px; padding: 6px 10px; font: inherit; font-size: 13px;
+  color: var(--texto); background: transparent; border: 0; cursor: pointer; text-align: left; }
+.sugerencias button small { color: var(--tenue); }
+.sugerencias button.activo, .sugerencias button:hover { background: rgba(0, 229, 255, 0.14); color: var(--cian); }
+.sin-resultados { padding: 6px 10px; font-size: 12px; }
+
+/* ---------- Respaldo ---------- */
+.menu-respaldo { position: relative; }
+.menu-respaldo .menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 30; width: 300px; display: grid; gap: 4px; padding: 12px;
+  background: rgba(4, 5, 11, 0.97); border: 1px solid var(--cian); box-shadow: 0 0 16px rgba(0, 229, 255, 0.25); }
+.menu-respaldo .menu p { margin: 0 0 6px; font-size: 12px; }
+.menu-respaldo .menu small { font-size: 11px; margin-bottom: 6px; }
+
+/* ---------- Lista de poda: dos botones por empresa ---------- */
+.acciones-generales { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 8px 0 4px; }
+.resumen-previo { font-size: 11px; margin: 4px 0 8px; }
+.filas-poda { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; max-height: 38vh; overflow: auto; }
+.filas-poda li { padding: 8px 0; border-top: 1px solid #1d4b57; }
+.fila-titulo { display: flex; align-items: center; gap: 6px; }
+.fila-titulo .link { flex: 1; text-align: left; }
+.chip-metodo { font-size: 10px; padding: 1px 6px; border: 1px solid currentColor; white-space: nowrap; }
+.chip-metodo.un_clic { color: #39ff88; }
+.chip-metodo.enlace { color: #ffe14d; }
+.chip-metodo.mail { color: #6ea8ff; }
+.chip-metodo.ninguno { color: var(--tenue); }
+.fila-botones { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 6px; }
+.boton.mini-boton { font-size: 11px; padding: 5px 6px; }
+.boton.mini-boton:disabled { opacity: 0.55; color: var(--tenue); border-color: #3a4456; }
+.boton.mini-boton.aviso, .estado-previo.aviso { color: #ff8a1f; border-color: #ff8a1f; }
+.estado-previo { margin-top: 4px; }
+
+/* ---------- Panel: historial de la baja ---------- */
+.historial-baja { margin: 10px 0; padding: 8px 10px; border-left: 3px solid; font-size: 12px; }
+.historial-baja.podada { border-color: #8a94a8; background: rgba(138, 148, 168, 0.08); }
+.historial-baja.aviso { border-color: #ff8a1f; background: rgba(255, 138, 31, 0.08); }
+.historial-baja p { margin: 4px 0 0; }
+.acciones .respuesta { display: block; color: var(--tenue); font-size: 11px; }
+
+.lista-empresas li.podada { opacity: 0.6; }
+.lista-empresas li.primera-podada { margin-top: 10px; border-top: 1px dashed #8a94a8; padding-top: 6px; }
+.lista-empresas li.primera-podada::before { content: "Ramas podadas"; display: block; font-size: 11px; color: #8a94a8; margin: 0 0 4px 4px; width: 100%; }
+
+.filas-poda { max-height: none; overflow: visible; }
+.boton.mini-boton:disabled { background: transparent; color: #8a94a8; border-color: #3a4456; opacity: 1; }
+.filas-poda .estado-previo { color: var(--tenue); font-size: 11px; }
+.filas-poda .estado-previo.aviso { color: #ff8a1f; }

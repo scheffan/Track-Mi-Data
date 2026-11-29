@@ -6,7 +6,7 @@
 import type { Relacion } from "./esquemas";
 import type { Familia } from "./datos";
 import { nivel } from "./prioridad";
-import type { Arbol, EstadoVisual, Nodo } from "./arbol";
+import { ID_PODADAS, type Arbol, type EstadoVisual, type Nodo } from "./arbol";
 
 export interface Filtros {
   busqueda: string;
@@ -78,10 +78,10 @@ export function calcularVista(arbol: Arbol, abiertos: Set<string> | null, f: Fil
 
   const filtrando = hayFiltros(f);
   const abiertosEfectivos = new Set<string>(
-    abiertos ?? (ramas.length <= LIMITE_ABIERTO_POR_DEFECTO ? [...conteo.keys()] : []),
+    abiertos ?? (ramas.length <= LIMITE_ABIERTO_POR_DEFECTO ? [...conteo.keys()].filter((g) => g !== ID_PODADAS) : []),
   );
-  // Al filtrar, las ramas gruesas con resultados se abren solas.
-  if (filtrando) for (const g of conteo.keys()) abiertosEfectivos.add(g);
+  // Al filtrar, las ramas gruesas con resultados se abren solas (las podadas, solo si se busca por nombre).
+  if (filtrando) for (const g of conteo.keys()) if (g !== ID_PODADAS || f.busqueda.trim()) abiertosEfectivos.add(g);
 
   const ramasVisibles = new Set(coincidencias.filter((r) => abiertosEfectivos.has(r.grupo!)).map((r) => r.id));
   const visible = (n: Nodo): boolean => {
@@ -111,7 +111,7 @@ export function calcularVista(arbol: Arbol, abiertos: Set<string> | null, f: Fil
 
 const ORDEN_GRUPOS = [
   "grupo:finanzas", "grupo:estado", "grupo:servicio", "grupo:cuenta_vieja", "grupo:red_social", "grupo:laboral",
-  "grupo:suscripcion", "grupo:articulo", "grupo:broker", "grupo:desconocida",
+  "grupo:suscripcion", "grupo:articulo", "grupo:broker", "grupo:desconocida", ID_PODADAS,
 ];
 
 /**

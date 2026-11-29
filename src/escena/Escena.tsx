@@ -4,7 +4,7 @@ import { Grid, OrbitControls, Stars } from "@react-three/drei";
 import { Bloom, EffectComposer } from "@react-three/postprocessing";
 import { relacionados, type Arbol, type Nodo } from "../modelo/arbol";
 import { disponer, posicionCaida, type Vec3 } from "./disposicion";
-import { COLOR_ESTADO, COLOR_FAMILIA, COLOR_FONDO, COLOR_INTERNET, COLOR_NUCLEO } from "./colores";
+import { COLOR_ESTADO, COLOR_FAMILIA, COLOR_FONDO, COLOR_INTERNET, COLOR_NUCLEO, COLOR_PODADA } from "./colores";
 import { Nodo3D } from "./Nodo3D";
 import { Arista3D } from "./Arista3D";
 import { Camara, type PedidoCamara } from "./Camara";
@@ -29,6 +29,7 @@ const DISTANCIA_FOCO = { dato: 6, nucleo: 9, tronco: 12, grupo: 14, rama: 5.5, h
 /** Raíces y hojas: color de su familia de datos. Ramas: estado del pedido. */
 function colorDe(n: Nodo): string {
   if (n.nivel === "nucleo") return COLOR_NUCLEO;
+  if (n.podada) return COLOR_PODADA;
   if (n.nivel === "tronco" || n.nivel === "grupo") return COLOR_INTERNET;
   if (n.nivel === "rama") return COLOR_ESTADO[n.estado];
   return COLOR_FAMILIA[n.familia!];
@@ -51,6 +52,8 @@ export function Escena({ arbol, seleccion, mostrarEtiquetas, onSeleccionar, pedi
   }, [pedidoCamara]);
 
   // Al elegir un nodo, la cámara se acerca a él (y deja de girar sola).
+  // También si el nodo elegido cambia de lugar (ej. te desuscribís y su rama cae al montón de podadas).
+  const lugarElegido = seleccion ? posiciones.get(seleccion)?.join(",") : undefined;
   useEffect(() => {
     if (!seleccion) return;
     const n = nodos.get(seleccion);
@@ -59,16 +62,16 @@ export function Escena({ arbol, seleccion, mostrarEtiquetas, onSeleccionar, pedi
     const objetivo: Vec3 = n.cae ? posicionCaida(p) : p;
     setGirando(false);
     setPedido({ n: Date.now(), tipo: "ir", objetivo, distancia: DISTANCIA_FOCO[n.nivel] });
-    // Solo cuando cambia la selección, no cuando cambia el árbol.
+    // Solo cuando cambia la selección o su lugar, no cuando cambia el resto del árbol.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [seleccion]);
+  }, [seleccion, lugarElegido]);
 
   // Las líneas hacia lo que ya se borró no se dibujan: el dato dejó de estar ahí.
   const aristas = arbol.aristas.filter((a) => !nodos.get(a.desde)?.cae && !nodos.get(a.hasta)?.cae);
 
   // Las raíces viajan con su color; las ramas, con el color de su estado.
   const colorArista = (desde: Nodo, hasta: Nodo) =>
-    desde.nivel === "dato" ? colorDe(desde) : hasta.nivel === "rama" || hasta.nivel === "hoja" ? colorDe(hasta) : COLOR_INTERNET;
+    hasta.podada ? COLOR_PODADA : desde.nivel === "dato" ? colorDe(desde) : hasta.nivel === "rama" || hasta.nivel === "hoja" ? colorDe(hasta) : COLOR_INTERNET;
 
   return (
     <Canvas camera={{ position: [19, 6, 19], fov: 55 }} dpr={[1, 2]} onPointerMissed={(e) => { if (!e.ctrlKey && !e.metaKey) onSeleccionar(null); }}>
@@ -102,7 +105,7 @@ export function Escena({ arbol, seleccion, mostrarEtiquetas, onSeleccionar, pedi
             color={colorArista(desde, hasta)}
             resaltada={enFoco}
             atenuada={foco !== null && !enFoco}
-            sinPaquetes={aristas.length > 150 && !enFoco}
+            sinPaquetes={(aristas.length > 150 && !enFoco) || hasta.podada}
           />
         );
       })}

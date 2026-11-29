@@ -3,7 +3,7 @@ import type { Categoria, DatoExpuesto, DatosUsuario, EstadoAccion, TipoAccion } 
 import type { Arbol, Nodo } from "../modelo/arbol";
 import { esBiometrico, NOMBRE_DATO, NOMBRE_FAMILIA } from "../modelo/datos";
 import { nivel } from "../modelo/prioridad";
-import { enlaceGmailRemitente } from "../modelo/poda";
+import { corta, enlaceGmailRemitente, estadoBorrado } from "../modelo/poda";
 import type { Remitente } from "../escaneo/clasificador";
 import { COLOR_APAGADO, COLOR_ESTADO, COLOR_FAMILIA, ETIQUETA_ESTADO } from "../escena/colores";
 
@@ -65,6 +65,8 @@ interface Props {
   cuenta?: string;
   /** La lista de poda está abierta abajo: el panel se achica para no pisarla. */
   conPoda?: boolean;
+  /** Mi árbol: la empresa respondió que borró tus datos. */
+  onConfirmarBorrado?: (entidadId: string) => void;
 }
 
 export function PanelNodo(props: Props) {
@@ -95,6 +97,7 @@ export function PanelNodo(props: Props) {
 const fechaCorta = (f: string) => f.split("-").reverse().join("/");
 
 function bordeDe(n: Nodo): string {
+  if (n.podada) return "#8a94a8";
   if (n.nivel === "rama") return COLOR_ESTADO[n.estado];
   if (n.familia) return COLOR_FAMILIA[n.familia];
   return "var(--cian)";
@@ -106,8 +109,14 @@ function PanelGrupo({ nodo, arbol, abierto, onAlternarGrupo, onSeleccionar, bols
     .sort((a, b) => b.prioridad - a.prioridad);
   return (
     <>
-      <p className="subtitulo">Rama gruesa · {ramas.length} empresas</p>
+      <p className="subtitulo">{nodo.podada ? "Montón de ramas podadas" : "Rama gruesa"} · {ramas.length} empresas</p>
       <h2>{nodo.etiqueta}</h2>
+      {nodo.podada && (
+        <p className="tenue">
+          Te desuscribiste de estas empresas y no hay señales de que te sigan mandando publicidad. Ojo: <strong>todavía tienen tus datos</strong>,
+          salvo las que confirmaron el borrado. Si alguna te vuelve a escribir, regresa al árbol.
+        </p>
+      )}
       {onAlternarGrupo && (
         <button className="boton chico" onClick={() => onAlternarGrupo(nodo.id)}>
           {abierto ? "Cerrar en el árbol" : "Abrir en el árbol"}
@@ -129,7 +138,11 @@ function PanelGrupo({ nodo, arbol, abierto, onAlternarGrupo, onSeleccionar, bols
             <button className="link" onClick={(e) => (e.ctrlKey || e.metaKey ? onAlternarBolsa(r.id) : onSeleccionar(r.id))}>
               {r.etiqueta}
             </button>
-            <span className={`prioridad ${nivel(r.prioridad)}`}>{nivel(r.prioridad)}</span>
+            {nodo.podada && r.baja.tipo !== "ninguna" ? (
+              <small className="tenue">{r.baja.tipo === "verificada" ? "✓ verificada" : `baja ${corta(r.baja.fecha)}`}</small>
+            ) : (
+              <span className={`prioridad ${nivel(r.prioridad)}`}>{nivel(r.prioridad)}</span>
+            )}
           </li>
         ))}
       </ul>
@@ -162,13 +175,15 @@ function PanelRaiz({ nodo, arbol, catalogo, onSeleccionar }: Props) {
   );
 }
 
-function PanelRama({ nodo, arbol, catalogo, datos, aviso, onBorrar, onSeleccionar, modo, onDescartar, bolsa, onAlternarBolsa, remitente, cuenta }: Props) {
+function PanelRama({ nodo, arbol, catalogo, datos, aviso, onBorrar, onSeleccionar, modo, onDescartar, bolsa, onAlternarBolsa, remitente, cuenta, onConfirmarBorrado }: Props) {
   const hallazgo = datos.hallazgos.find((h) => nodo.hallazgo_ids.includes(h.id));
   const entidad = catalogo.entidades.find((e) => e.id === nodo.entidad_id)!;
   const acciones = datos.acciones.filter((a) => nodo.hallazgo_ids.includes(a.hallazgo_id));
   const hojas = arbol.nodos.filter((n) => n.nivel === "hoja" && n.entidad_id === nodo.id);
   const puedeBorrar = !entidad.retencion_legal.aplica;
   const quedan = hojas.filter((h) => !h.cae);
+  const borrado = estadoBorrado(acciones);
+  const enDemo = modo === "demo";
 
   return (
     <>
@@ -176,12 +191,32 @@ function PanelRama({ nodo, arbol, catalogo, datos, aviso, onBorrar, onSelecciona
         {CATEGORIA[entidad.categoria]} · {nodo.consentida ? "Rama propia: se los diste vos" : "Rama ajena: llegaron sin que los dieras"}
       </p>
       <h2>{entidad.nombre}</h2>
-      <span className="chip" style={{ color: COLOR_ESTADO[nodo.estado], borderColor: COLOR_ESTADO[nodo.estado] }}>
-        {ETIQUETA_ESTADO[nodo.estado]}
-      </span>{" "}
+      {nodo.podada ? (
+        <span className="chip" style={{ color: "#8a94a8", borderColor: "#8a94a8" }}>✂ Podada (sigue con tus datos)</span>
+      ) : (
+        <span className="chip" style={{ color: COLOR_ESTADO[nodo.estado], borderColor: COLOR_ESTADO[nodo.estado] }}>
+          {ETIQUETA_ESTADO[nodo.estado]}
+        </span>
+      )}{" "}
       <span className={`prioridad ${nivel(nodo.prioridad)}`} title={`${nodo.prioridad} puntos`}>
         prioridad {nivel(nodo.prioridad)}
       </span>
+
+      {nodo.baja.tipo !== "ninguna" && (
+        <div className={`historial-baja ${nodo.podada ? "podada" : "aviso"}`}>
+          <strong>{nodo.podada ? "✂ Rama podada" : "⚠ Volvió al árbol"}</strong>
+          <p>
+            Baja pedida el {corta(nodo.baja.fecha)}
+            {nodo.baja.tipo === "esperando" && ` · se verifica después del ${corta(nodo.baja.vence)} (48 h)`}
+            {nodo.baja.tipo !== "esperando" && ` → ${nodo.baja.detalle}`}
+          </p>
+          {nodo.podada && (
+            <p className="tenue">
+              {nodo.baja.tipo === "esperando" ? "Si te vuelve a mandar publicidad después del plazo, regresa al árbol." : "Dejó de mandarte publicidad"}. Ojo: todavía tiene tus datos.
+            </p>
+          )}
+        </div>
+      )}
 
       {remitente && (
         <>
@@ -210,6 +245,9 @@ function PanelRama({ nodo, arbol, catalogo, datos, aviso, onBorrar, onSelecciona
       )}
 
       <h3>Sus hojas: tus datos que tiene</h3>
+      {nodo.podada && (
+        <p className="tenue">{nodo.datos.map((d) => NOMBRE_DATO[d]).join(" · ")}</p>
+      )}
       <ul className="hojas">
         {hojas.map((h) => (
           <li key={h.id} className={h.cae ? "borrada" : ""}>
@@ -218,7 +256,7 @@ function PanelRama({ nodo, arbol, catalogo, datos, aviso, onBorrar, onSelecciona
               {NOMBRE_DATO[h.dato!]}
               {esBiometrico(h.dato!) && !h.cae ? " ⚠" : ""}
             </button>
-            {puedeBorrar && !h.cae && (
+            {enDemo && puedeBorrar && !h.cae && (
               <button className="mini" onClick={() => onBorrar(entidad.id, [h.dato!])}>borrar</button>
             )}
           </li>
@@ -243,7 +281,9 @@ function PanelRama({ nodo, arbol, catalogo, datos, aviso, onBorrar, onSelecciona
               {TIPO_ACCION[a.tipo]}
               {a.datos ? ` (${a.datos.map((d) => NOMBRE_DATO[d].toLowerCase()).join(", ")})` : ""} ·{" "}
               <strong>{ESTADO_ACCION[a.estado]}</strong>
+              {a.fecha_envio ? ` · ${corta(a.fecha_envio)}` : ""}
               {a.vence_el && a.estado === "enviado" ? ` · vence el ${a.vence_el.split("-").reverse().join("/")}` : ""}
+              {a.respuesta && <small className="respuesta">{a.respuesta}</small>}
             </li>
           ))}
         </ul>
@@ -265,9 +305,18 @@ function PanelRama({ nodo, arbol, catalogo, datos, aviso, onBorrar, onSelecciona
         </>
       )}
 
-      {puedeBorrar && quedan.length > 0 && (
-        <button className="boton" onClick={() => onBorrar(entidad.id)}>
-          {modo === "demo" ? "Simular borrado de todo" : "Marcar todo como borrado"}
+      {enDemo && puedeBorrar && quedan.length > 0 && (
+        <button className="boton chico secundario" onClick={() => onBorrar(entidad.id)}>
+          Simular borrado de todo
+        </button>
+      )}
+      {!enDemo && onConfirmarBorrado && (borrado.tipo === "enviado" || borrado.tipo === "vencido") && (
+        <button
+          className="boton chico secundario"
+          onClick={() => onConfirmarBorrado(entidad.id)}
+          title="Usalo cuando la empresa te responda que eliminó tus datos. Las hojas caen."
+        >
+          La empresa confirmó que borró mis datos
         </button>
       )}
       <button className="boton chico secundario" onClick={() => onAlternarBolsa(entidad.id)}>
@@ -305,9 +354,10 @@ function PanelHoja({ nodo, catalogo, aviso, onBorrar, onSeleccionar, modo }: Pro
       {entidad.retencion_legal.aplica ? (
         <p className="tenue">No se puede borrar: {entidad.retencion_legal.motivo}.</p>
       ) : (
-        !nodo.cae && (
-          <button className="boton" onClick={() => onBorrar(entidad.id, [dato])}>
-            {modo === "demo" ? "Simular borrado de esta hoja" : "Marcar esta hoja como borrada"}
+        !nodo.cae &&
+        modo === "demo" && (
+          <button className="boton chico secundario" onClick={() => onBorrar(entidad.id, [dato])}>
+            Simular borrado de esta hoja
           </button>
         )
       )}

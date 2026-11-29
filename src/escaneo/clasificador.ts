@@ -37,7 +37,13 @@ export interface Remitente {
   direcciones?: string[];
   /** Asuntos de sus últimos mails (hasta 3, del más nuevo al más viejo). Quedan solo en tu navegador. */
   asuntos?: { fecha: string | null; asunto: string }[];
+  /** Último mail de PUBLICIDAD (no cuenta recibos, avisos de seguridad ni procesos laborales). Verifica las bajas. */
+  ultimoPublicidad?: string | null;
+  /** Último mail de alta o bienvenida a una suscripción: señal de que te volviste a suscribir. */
+  ultimaSuscripcion?: string | null;
 }
+
+const RE_SUSCRIPCION = /suscri|subscri|newsletter|bienvenid|welcome/i;
 
 const MAX_ASUNTOS = 3;
 
@@ -73,6 +79,8 @@ export class AgrupadorRemitentes {
       unClic: false,
       direcciones: [],
       asuntos: [],
+      ultimoPublicidad: null,
+      ultimaSuscripcion: null,
     };
     r.mensajes++;
     r.direcciones ??= [];
@@ -92,6 +100,12 @@ export class AgrupadorRemitentes {
     const remitenteLaboral = /careers|jobs|talent|recruit|seleccion|rrhh|hiring/i.test(`${m.de.split("@")[0]} ${m.nombre}`);
     if ((DOMINIOS_LABORALES.includes(base) || remitenteLaboral) && !tipos.includes("laboral")) tipos.push("laboral");
     for (const t of tipos) r.tipos[t] = (r.tipos[t] ?? 0) + 1;
+    if (m.fecha) {
+      const esPublicidad = tipos.includes("newsletter") && !tipos.some((t) => t === "compra" || t === "seguridad" || t === "laboral");
+      if (esPublicidad && (!r.ultimoPublicidad || m.fecha > r.ultimoPublicidad)) r.ultimoPublicidad = m.fecha;
+      const esAlta = tipos.includes("bienvenida") && RE_SUSCRIPCION.test(m.asunto);
+      if (esAlta && (!r.ultimaSuscripcion || m.fecha > r.ultimaSuscripcion)) r.ultimaSuscripcion = m.fecha;
+    }
     // Si un mail ofrece baja de un clic, sus enlaces van primero (son los más nuevos y confiables).
     if (m.bajaUnClic && !r.unClic) {
       r.unClic = true;

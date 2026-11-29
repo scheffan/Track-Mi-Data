@@ -1,20 +1,25 @@
 /**
- * Lista de poda: las empresas que vas sumando (Ctrl+clic, casillas o botón +) y qué hacer con ellas.
+ * Lista de poda: las empresas que vas sumando (Ctrl+clic, casillas o botón +) y qué hacer con cada una.
  *
- * Dos modos bien separados:
- *  - Desuscribir: cortar los mails. Las bajas de un clic corren solas (de a una, en segundo plano);
- *    las que necesitan abrir una página o mandar un mail se hacen DE A UNA, con tu confirmación.
- *  - Limpieza de datos: pedir el borrado con la carta legal, también de a una.
+ * Cada empresa tiene dos botones bien separados:
+ *  - Desuscribir: corta los mails (la empresa sigue teniendo tus datos).
+ *  - Pedir borrado: carta legal para que eliminen tus datos.
+ * Lo que ya se hizo queda en gris con la fecha; si la empresa no cumple, el botón vuelve como "de nuevo".
+ *
+ * Las bajas de un clic corren solas, de a una, en segundo plano. Las que necesitan abrir una página o
+ * mandar un mail se hacen DE A UNA con tu confirmación: nunca se abren cientos de pestañas.
  */
 import { useRef, useState } from "react";
 import type { Nodo } from "../modelo/arbol";
 import type { Plantilla } from "../modelo/esquemas";
 import {
+  corta,
   enlaceBorrador,
   enlaceGmailRedactar,
   parsearMailto,
+  QUE_PASA,
   resumirPlan,
-  type MetodoBaja,
+  type EstadoBorrado,
   type ModoPoda,
   type PlanBaja,
 } from "../modelo/poda";
@@ -22,11 +27,10 @@ import type { CartaGenerada } from "../modelo/plantillas";
 import { enviarBajaUnClic } from "../conexiones/baja";
 
 interface Props {
-  modo: ModoPoda;
-  onModo: (m: ModoPoda) => void;
   bolsa: string[];
   nodoDe: (id: string) => Nodo | undefined;
   planDe: (entidadId: string) => PlanBaja;
+  borradoDe: (entidadId: string) => EstadoBorrado;
   cartaDe: (entidadId: string) => { plantilla: Plantilla; carta: CartaGenerada } | null;
   destinatarioDe: (entidadId: string) => string | null;
   /** Si la ley obliga a la empresa a guardar los datos, el motivo (no corresponde pedir el borrado). */
@@ -42,127 +46,143 @@ interface Props {
   onReclamoRegistrado: (entidadId: string, plantilla: Plantilla) => void;
   onSeleccionar: (id: string) => void;
   onMinimizar: () => void;
-  /** Lo que ya se hizo con esa empresa (ej. "baja pedida el 29/11"), para mostrarlo en la lista. */
-  estadoDe: (entidadId: string) => string | null;
 }
 
 type ResultadoItem = { id: string; resultado: "hecha" | "salteada" | "error" };
-
-const NOMBRE_METODO: Record<MetodoBaja, string> = {
-  un_clic: "Baja de un clic (automática)",
-  enlace: "Abren la página de baja (de a una)",
-  mail: "Por mail (de a una)",
-  ninguno: "Sin baja en los encabezados",
-};
 
 type Fase =
   | { tipo: "lista" }
   | { tipo: "automatica"; hechas: number; total: number }
   | { tipo: "una_por_una"; cola: PlanBaja[]; indice: number }
+  | { tipo: "nombre"; cola: string[] }
   | { tipo: "cartas"; cola: string[]; indice: number }
   | { tipo: "fin"; modo: ModoPoda; items: ResultadoItem[] };
+
+/** Cómo se ve el botón de cada acción según lo que ya se hizo. */
+interface EstadoBoton {
+  texto: string;
+  habilitado: boolean;
+  detalle: string | null;
+  aviso?: boolean;
+}
+
+function botonBaja(nodo: Nodo | undefined, plan: PlanBaja): EstadoBoton {
+  const b = nodo?.baja ?? { tipo: "ninguna" as const };
+  switch (b.tipo) {
+    case "esperando":
+      return { texto: `✓ Baja ${corta(b.fecha)}`, habilitado: false, detalle: `Esperando: tienen hasta el ${corta(b.vence)} para cumplir. Se verifica en tu próximo escaneo.` };
+    case "verificada":
+      return { texto: "✓ Desuscripta", habilitado: false, detalle: b.detalle };
+    case "sigue_escribiendo":
+    case "resuscripcion":
+      return plan.metodo === "ninguno"
+        ? { texto: "Sin baja", habilitado: false, detalle: b.detalle, aviso: true }
+        : { texto: "Desuscribir de nuevo", habilitado: true, detalle: b.detalle, aviso: true };
+    case "ninguna":
+      return plan.metodo === "ninguno"
+        ? { texto: "Sin baja", habilitado: false, detalle: QUE_PASA.ninguno.largo }
+        : { texto: "Desuscribir", habilitado: true, detalle: null };
+  }
+}
+
+function botonBorrado(e: EstadoBorrado, retencion: string | null): EstadoBoton {
+  if (retencion) return { texto: "No se puede", habilitado: false, detalle: `La ley obliga a guardarlos: ${retencion}` };
+  switch (e.tipo) {
+    case "enviado":
+      return { texto: `✓ Carta ${corta(e.fecha)}`, habilitado: false, detalle: e.vence ? `Tienen hasta el ${corta(e.vence)} para responder.` : "Pedido enviado." };
+    case "confirmado":
+      return { texto: "✓ Borrado", habilitado: false, detalle: "La empresa confirmó que borró tus datos." };
+    case "vencido":
+      return { texto: "Reclamar de nuevo", habilitado: true, detalle: `No respondió la carta del ${corta(e.fecha)} a tiempo.`, aviso: true };
+    case "rechazado":
+      return { texto: "Reclamar de nuevo", habilitado: true, detalle: "La empresa rechazó el pedido.", aviso: true };
+    case "ninguno":
+      return { texto: "Pedir borrado", habilitado: true, detalle: null };
+  }
+}
+
+const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`;
 
 export function Poda(p: Props) {
   const [fase, setFase] = useState<Fase>({ tipo: "lista" });
   const [copiado, setCopiado] = useState(false);
-  const [resultado, setResultado] = useState({ hechas: 0, salteadas: 0 });
+  const [nombreTemporal, setNombreTemporal] = useState(p.nombre);
   const items = useRef<ResultadoItem[]>([]);
   const cancelar = useRef(false);
 
-  const planes = p.bolsa.map(p.planDe);
-  const resumen = resumirPlan(planes);
   const etiqueta = (id: string) => p.nodoDe(id)?.etiqueta ?? id;
+  const filas = p.bolsa.map((id) => {
+    const plan = p.planDe(id);
+    return {
+      id,
+      plan,
+      baja: botonBaja(p.nodoDe(id), plan),
+      borrado: botonBorrado(p.borradoDe(id), p.retencionDe(id)),
+    };
+  });
+  const paraBaja = filas.filter((f) => f.baja.habilitado);
+  const paraBorrado = filas.filter((f) => f.borrado.habilitado);
+  const hechas = filas.filter((f) => !f.baja.habilitado && !f.borrado.habilitado);
+  const resumen = resumirPlan(paraBaja.map((f) => f.plan));
 
-  const empezarBajas = async () => {
+  // ---------- Desuscribir ----------
+  const desuscribir = async (planes: PlanBaja[]) => {
     cancelar.current = false;
     items.current = [];
-    let hechas = 0;
-    const automaticas = resumen.un_clic;
-    setFase({ tipo: "automatica", hechas: 0, total: automaticas.length });
+    const r = resumirPlan(planes);
+    const automaticas = r.un_clic;
+    let listas = 0;
+    if (automaticas.length) setFase({ tipo: "automatica", hechas: 0, total: automaticas.length });
     for (const plan of automaticas) {
       if (cancelar.current) break;
       try {
         if (!p.esDemo && plan.destino) await enviarBajaUnClic(plan.destino);
-        else await new Promise((r) => setTimeout(r, 250)); // en la demo se simula
+        else await new Promise((res) => setTimeout(res, 250)); // en la demo se simula
         p.onBajaRegistrada(plan.entidadId);
         items.current.push({ id: plan.entidadId, resultado: "hecha" });
-        hechas++;
       } catch {
         items.current.push({ id: plan.entidadId, resultado: "error" }); // si falla una, sigue con la siguiente
       }
-      setFase({ tipo: "automatica", hechas, total: automaticas.length });
+      setFase({ tipo: "automatica", hechas: ++listas, total: automaticas.length });
     }
-    setResultado({ hechas, salteadas: 0 });
-    const cola = [...resumen.enlace, ...resumen.mail];
+    const cola = [...r.enlace, ...r.mail];
     if (cola.length && !cancelar.current) setFase({ tipo: "una_por_una", cola, indice: 0 });
-    else terminar(hechas, 0);
+    else setFase({ tipo: "fin", modo: "desuscribir", items: [...items.current] });
   };
 
-  const terminar = (_hechas: number, _salteadas: number) => {
-    setFase({ tipo: "fin", modo: p.modo, items: [...items.current] });
+  // ---------- Pedir borrado ----------
+  const pedirBorrado = (ids: string[]) => {
+    items.current = [];
+    setCopiado(false);
+    if (!p.nombre.trim()) setFase({ tipo: "nombre", cola: ids });
+    else setFase({ tipo: "cartas", cola: ids, indice: 0 });
   };
 
   const avanzar = (hecho: boolean) => {
     if (fase.tipo !== "una_por_una" && fase.tipo !== "cartas") return;
     const actual = fase.tipo === "una_por_una" ? fase.cola[fase.indice].entidadId : fase.cola[fase.indice];
     items.current.push({ id: actual, resultado: hecho ? "hecha" : "salteada" });
-    const r = { hechas: resultado.hechas + (hecho ? 1 : 0), salteadas: resultado.salteadas + (hecho ? 0 : 1) };
-    setResultado(r);
     setCopiado(false);
     const siguiente = fase.indice + 1;
-    if (siguiente >= fase.cola.length) terminar(r.hechas, r.salteadas);
+    if (siguiente >= fase.cola.length) setFase({ tipo: "fin", modo: fase.tipo === "cartas" ? "limpieza" : "desuscribir", items: [...items.current] });
     else setFase({ ...fase, indice: siguiente } as Fase);
   };
 
   const volver = () => {
     setFase({ tipo: "lista" });
-    setResultado({ hechas: 0, salteadas: 0 });
     items.current = [];
   };
 
-  /** Cambiar de modo siempre vuelve a la lista (antes quedaba pegado el resultado del otro modo). */
-  const cambiarModo = (m: ModoPoda) => {
-    p.onModo(m);
-    volver();
-  };
-  const ocupado = fase.tipo !== "lista" && fase.tipo !== "fin";
-  const accionables = resumen.un_clic.length + resumen.enlace.length + resumen.mail.length;
+  const resumenPrevio = [
+    resumen.un_clic.length && `${resumen.un_clic.length} se hacen solas`,
+    resumen.enlace.length && `${plural(resumen.enlace.length, "te abre su página", "te abren su página")} para confirmar`,
+    resumen.mail.length && `${plural(resumen.mail.length, "es un borrador", "son borradores")} en Gmail para enviar`,
+  ].filter(Boolean);
 
   return (
     <aside className="poda" aria-label="Lista de poda">
       <button className="cerrar" onClick={p.onMinimizar} aria-label="Minimizar lista de poda" title="Minimizar">–</button>
       <h2>✂ Lista de poda · {p.bolsa.length}</h2>
-
-      <div className="selector-modo modo-poda" role="group" aria-label="Qué querés hacer">
-        <button className={p.modo === "desuscribir" ? "activo" : ""} onClick={() => cambiarModo("desuscribir")} disabled={ocupado}>
-          Desuscribir
-        </button>
-        <button className={p.modo === "limpieza" ? "activo" : ""} onClick={() => cambiarModo("limpieza")} disabled={ocupado}>
-          Limpieza de datos
-        </button>
-      </div>
-      <p className="tenue explicacion">
-        {p.modo === "desuscribir"
-          ? "Corta los mails. Ojo: la empresa sigue teniendo tus datos."
-          : "Pide a cada empresa que borre tus datos, con la carta de la ley de datos personales."}
-      </p>
-      {fase.tipo === "lista" && p.bolsa.length > 0 && (
-        <ol className="pasos-guia">
-          {p.modo === "desuscribir" ? (
-            <>
-              <li>Revisá la lista (con × sacás las que no).</li>
-              <li>Tocá <strong>Dar de baja</strong>.</li>
-              <li>Las automáticas se hacen solas; las demás, de a una con tu confirmación.</li>
-            </>
-          ) : (
-            <>
-              <li>Escribí tu nombre (va en la carta).</li>
-              <li>Tocá <strong>Preparar cartas</strong>.</li>
-              <li>Para cada empresa: abrí el borrador en Gmail, envialo y marcá <strong>Ya la envié</strong>.</li>
-            </>
-          )}
-        </ol>
-      )}
 
       {p.bolsa.length === 0 && (
         <p className="tenue">
@@ -172,75 +192,72 @@ export function Poda(p: Props) {
 
       {fase.tipo === "lista" && p.bolsa.length > 0 && (
         <>
-          {p.modo === "desuscribir" ? (
-            <div className="resumen-metodos">
-              {(Object.keys(resumen) as MetodoBaja[]).map((m) =>
-                resumen[m].length ? (
-                  <details key={m} open={m !== "ninguno"}>
-                    <summary>
-                      <strong>{resumen[m].length}</strong> · {NOMBRE_METODO[m]}
-                    </summary>
-                    <ul>
-                      {resumen[m].map((plan) => (
-                        <li key={plan.entidadId}>
-                          <button className="link" onClick={() => p.onSeleccionar(plan.entidadId)}>
-                            {etiqueta(plan.entidadId)}
-                            {p.estadoDe(plan.entidadId) && <small className="estado-previo">{p.estadoDe(plan.entidadId)}</small>}
-                          </button>
-                          <button className="mini" onClick={() => p.onQuitar(plan.entidadId)} aria-label={`Quitar ${etiqueta(plan.entidadId)}`}>×</button>
-                        </li>
-                      ))}
-                    </ul>
-                  </details>
-                ) : null,
-              )}
-            </div>
-          ) : (
-            <>
-              <label className="campo">
-                Tu nombre y apellido (va en la carta)
-                <input className="buscador" value={p.nombre} onChange={(e) => p.onNombre(e.target.value)} placeholder="Nombre Apellido" />
-              </label>
-              <ul className="lista-links">
-                {p.bolsa.map((id) => (
-                  <li key={id}>
-                    <button className="link" onClick={() => p.onSeleccionar(id)}>
-                      {etiqueta(id)}
-                      {p.estadoDe(id) && <small className="estado-previo">{p.estadoDe(id)}</small>}
-                    </button>
-                    <button className="mini" onClick={() => p.onQuitar(id)} aria-label={`Quitar ${etiqueta(id)}`}>×</button>
-                  </li>
-                ))}
-              </ul>
-            </>
+          <p className="tenue explicacion">
+            <strong>Desuscribir</strong> corta los mails · <strong>Pedir borrado</strong> hace que eliminen tus datos.
+          </p>
+
+          <div className="acciones-generales">
+            <button className="boton chico principal" disabled={paraBaja.length === 0} onClick={() => desuscribir(paraBaja.map((f) => f.plan))}>
+              {paraBaja.length === 0 ? "Nada para desuscribir" : paraBaja.length === p.bolsa.length ? `Desuscribir todas (${paraBaja.length})` : `Desuscribir ${plural(paraBaja.length, "pendiente", "pendientes")}`}
+            </button>
+            <button className="boton chico" disabled={paraBorrado.length === 0} onClick={() => pedirBorrado(paraBorrado.map((f) => f.id))}>
+              {paraBorrado.length === 0 ? "Borrado ya pedido" : paraBorrado.length === p.bolsa.length ? `Pedir borrado de todas (${paraBorrado.length})` : `Pedir borrado de ${plural(paraBorrado.length, "pendiente", "pendientes")}`}
+            </button>
+          </div>
+          {resumenPrevio.length > 0 && (
+            <p className="tenue resumen-previo">Al desuscribir: {resumenPrevio.join(", ")}.</p>
           )}
 
+          <ul className="filas-poda">
+            {filas.map((f) => (
+              <li key={f.id}>
+                <div className="fila-titulo">
+                  <button className="link" onClick={() => p.onSeleccionar(f.id)}>{etiqueta(f.id)}</button>
+                  <span className={`chip-metodo ${f.plan.metodo}`} title={QUE_PASA[f.plan.metodo].largo}>{QUE_PASA[f.plan.metodo].corto}</span>
+                  <button className="mini" onClick={() => p.onQuitar(f.id)} aria-label={`Quitar ${etiqueta(f.id)}`}>×</button>
+                </div>
+                <div className="fila-botones">
+                  <button
+                    className={`boton mini-boton ${f.baja.aviso ? "aviso" : ""}`}
+                    disabled={!f.baja.habilitado}
+                    title={f.baja.detalle ?? QUE_PASA[f.plan.metodo].largo}
+                    onClick={() => desuscribir([f.plan])}
+                  >
+                    {f.baja.texto}
+                  </button>
+                  <button
+                    className={`boton mini-boton ${f.borrado.aviso ? "aviso" : ""}`}
+                    disabled={!f.borrado.habilitado}
+                    title={f.borrado.detalle ?? "Te armamos la carta legal y la enviás desde tu Gmail."}
+                    onClick={() => pedirBorrado([f.id])}
+                  >
+                    {f.borrado.texto}
+                  </button>
+                </div>
+                {(f.baja.aviso ? f.baja.detalle : null) && <small className="estado-previo aviso">{f.baja.detalle}</small>}
+                {(f.borrado.aviso ? f.borrado.detalle : null) && <small className="estado-previo aviso">{f.borrado.detalle}</small>}
+                {!f.baja.aviso && !f.baja.habilitado && f.baja.detalle && f.plan.metodo !== "ninguno" && <small className="estado-previo">{f.baja.detalle}</small>}
+              </li>
+            ))}
+          </ul>
+
           <div className="acciones-poda">
-            {p.modo === "desuscribir" ? (
-              <button className="boton" onClick={empezarBajas} disabled={accionables === 0}>
-                Dar de baja {accionables === 1 ? "a 1 empresa" : `a las ${accionables}`}
-              </button>
-            ) : (
-              <button
-                className="boton"
-                onClick={() => { items.current = []; setFase({ tipo: "cartas", cola: [...p.bolsa], indice: 0 }); }}
-                disabled={!p.nombre.trim()}
-              >
-                Preparar {p.bolsa.length === 1 ? "la carta" : `las ${p.bolsa.length} cartas`} (de a una)
+            {hechas.length > 0 && (
+              <button className="boton chico" onClick={() => hechas.forEach((f) => p.onQuitar(f.id))}>
+                Quitar las ya hechas ({hechas.length})
               </button>
             )}
             <button className="boton chico" onClick={p.onVaciar}>Vaciar lista</button>
           </div>
-          {p.modo === "limpieza" && !p.nombre.trim() && <p className="advertencia">Escribí tu nombre arriba para poder empezar.</p>}
           {p.esDemo && <p className="tenue">En la demo las bajas se simulan: no se envía nada.</p>}
         </>
       )}
 
       {fase.tipo === "automatica" && (
         <div className="progreso-poda">
-          <p>Bajas de un clic: {fase.hechas} de {fase.total}</p>
+          <p>Bajas automáticas: {fase.hechas} de {fase.total}</p>
           <div className="barra"><i style={{ width: `${(fase.hechas / Math.max(1, fase.total)) * 100}%` }} /></div>
-          <p className="tenue">Se envían de a una, en segundo plano.</p>
+          <p className="tenue">Se envían de a una, en segundo plano. No tenés que hacer nada.</p>
           <button className="boton chico" onClick={() => (cancelar.current = true)}>Detener</button>
         </div>
       )}
@@ -251,14 +268,10 @@ export function Poda(p: Props) {
           <div className="tarjeta-paso">
             <p className="tenue">Baja {fase.indice + 1} de {fase.cola.length} · de a una, para no abrir cientos de pestañas</p>
             <h3 className="nombre-paso">{etiqueta(plan.entidadId)}</h3>
-            {plan.metodo === "enlace" ? (
-              <p>Abrí su página de baja, confirmá ahí y volvé.</p>
-            ) : (
-              <p>Se abre la ventana de redactar de Gmail con el mail de baja listo. Envialo y volvé.</p>
-            )}
+            <p>{QUE_PASA[plan.metodo].largo} Después volvé acá.</p>
             {!p.esDemo && plan.destino && plan.metodo === "enlace" && (
               <a className="boton" href={plan.destino} target="_blank" rel="noopener noreferrer">
-                Abrir página de baja
+                Abrir página de baja ↗
               </a>
             )}
             {!p.esDemo && plan.destino && plan.metodo === "mail" && (() => {
@@ -268,7 +281,7 @@ export function Poda(p: Props) {
               return (
                 <>
                   <a className="boton" href={enlaceGmailRedactar({ para: m.para, asunto, cuerpo, cuenta: p.cuenta })} target="_blank" rel="noopener noreferrer">
-                    Abrir mail de baja en Gmail
+                    Abrir mail de baja en Gmail ↗
                   </a>
                   <p className="tenue pie">
                     Para: {m.para} · <a className="link" href={enlaceBorrador(m.para, asunto, cuerpo)}>usar otro programa de correo</a>
@@ -285,6 +298,23 @@ export function Poda(p: Props) {
           </div>
         );
       })()}
+
+      {fase.tipo === "nombre" && (
+        <div className="tarjeta-paso">
+          <p>Para la carta necesitamos tu nombre y apellido. Queda guardado solo en este navegador.</p>
+          <input className="buscador" value={nombreTemporal} onChange={(e) => setNombreTemporal(e.target.value)} placeholder="Nombre Apellido" autoFocus />
+          <div className="acciones-poda">
+            <button
+              className="boton chico principal"
+              disabled={!nombreTemporal.trim()}
+              onClick={() => { p.onNombre(nombreTemporal.trim()); setFase({ tipo: "cartas", cola: fase.cola, indice: 0 }); }}
+            >
+              Seguir con {plural(fase.cola.length, "la carta", "las cartas")}
+            </button>
+            <button className="boton chico" onClick={volver}>Cancelar</button>
+          </div>
+        </div>
+      )}
 
       {fase.tipo === "cartas" && (() => {
         const id = fase.cola[fase.indice];
@@ -303,7 +333,7 @@ export function Poda(p: Props) {
         }
         return (
           <div className="tarjeta-paso">
-            <p className="tenue">Carta {fase.indice + 1} de {fase.cola.length}</p>
+            <p className="tenue">Carta {fase.indice + 1} de {fase.cola.length} · abrila en Gmail, enviala y volvé</p>
             <h3 className="nombre-paso">{etiqueta(id)}</h3>
             {armada ? (
               <>
@@ -311,25 +341,25 @@ export function Poda(p: Props) {
                 <pre className="carta">{armada.carta.cuerpo}</pre>
                 {!destinatario && <p className="advertencia">No tenemos el mail de privacidad de esta empresa: buscalo en su política de privacidad (suele ser privacidad@ o privacy@).</p>}
                 <div className="acciones-poda">
+                  <a
+                    className="boton chico principal"
+                    href={enlaceGmailRedactar({ para: destinatario, asunto: armada.carta.asunto, cuerpo: armada.carta.cuerpo, cuenta: p.cuenta })}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    Abrir borrador en Gmail ↗
+                  </a>
                   <button
                     className="boton chico"
                     onClick={() => navigator.clipboard?.writeText(`${armada.carta.asunto}\n\n${armada.carta.cuerpo}`).then(() => setCopiado(true)).catch(() => setCopiado(false))}
                   >
                     {copiado ? "¡Copiada!" : "Copiar carta"}
                   </button>
-                  <a
-                    className="boton chico"
-                    href={enlaceGmailRedactar({ para: destinatario, asunto: armada.carta.asunto, cuerpo: armada.carta.cuerpo, cuenta: p.cuenta })}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    Abrir borrador en Gmail
-                  </a>
                   <a className="link" href={enlaceBorrador(destinatario, armada.carta.asunto, armada.carta.cuerpo)}>otro programa</a>
                 </div>
                 <div className="acciones-poda">
                   <button className="boton chico principal" onClick={() => { p.onReclamoRegistrado(id, armada.plantilla); avanzar(true); }}>
-                    Ya la envié · siguiente
+                    Ya la envié{fase.indice + 1 < fase.cola.length ? " · siguiente" : ""}
                   </button>
                   <button className="boton chico" onClick={() => avanzar(false)}>Saltear</button>
                 </div>
@@ -343,22 +373,22 @@ export function Poda(p: Props) {
       })()}
 
       {fase.tipo === "fin" && (() => {
-        const hechas = fase.items.filter((i) => i.resultado === "hecha");
-        const sinBaja = fase.modo === "desuscribir" ? resumen.ninguno : [];
+        const ok = fase.items.filter((i) => i.resultado === "hecha");
+        const faltaBorrar = fase.modo === "desuscribir" ? ok.map((i) => i.id).filter((id) => botonBorrado(p.borradoDe(id), p.retencionDe(id)).habilitado) : [];
         return (
           <div className="tarjeta-paso">
             {fase.modo === "desuscribir" ? (
               <>
-                <p className="exito">✓ Listo: se pidió la baja a {hechas.length} {hechas.length === 1 ? "empresa" : "empresas"}. No tenés que hacer nada más.</p>
+                <p className="exito">✓ Listo: se pidió la baja a {plural(ok.length, "empresa", "empresas")}. No tenés que hacer nada más.</p>
                 <p className="tenue">
-                  Las automáticas se envían solas en el momento. Por regla de Gmail tienen <strong>48 horas</strong> para cumplir: en tu próximo escaneo
-                  después de ese plazo, las que dejaron de escribirte pasan a "Desuscripto" y las que siguieron, a "Venció el plazo".
+                  Pasan al montón de <strong>ramas podadas</strong> (en gris, en el piso). Tienen <strong>48 horas</strong> para cumplir: en tu próximo
+                  escaneo después de ese plazo verificamos que no te manden más publicidad. Si te siguen escribiendo, vuelven al árbol.
                 </p>
               </>
             ) : (
               <>
-                <p className="exito">✓ Listo: {hechas.length} {hechas.length === 1 ? "pedido de borrado registrado" : "pedidos de borrado registrados"}.</p>
-                <p className="tenue">La ley les da 5 días hábiles para responder. Si no responden, el árbol te avisa con "Venció el plazo".</p>
+                <p className="exito">✓ Listo: {plural(ok.length, "pedido de borrado registrado", "pedidos de borrado registrados")}.</p>
+                <p className="tenue">La ley les da 5 días hábiles para responder. Si no responden, el botón vuelve como "Reclamar de nuevo".</p>
               </>
             )}
             <ul className="resultados">
@@ -368,22 +398,16 @@ export function Poda(p: Props) {
                   <small>{i.resultado === "hecha" ? (fase.modo === "desuscribir" ? "baja pedida" : "carta enviada") : i.resultado === "salteada" ? "salteada" : "falló"}</small>
                 </li>
               ))}
-              {sinBaja.map((plan) => (
-                <li key={plan.entidadId} className="salteada">
-                  – {etiqueta(plan.entidadId)} <small>no ofrece baja en sus mails</small>
-                </li>
-              ))}
             </ul>
-            {fase.modo === "desuscribir" && (
+            {faltaBorrar.length > 0 && (
               <div className="siguiente-paso">
                 <p>¿Y ahora? Darte de baja corta los mails, pero <strong>tus datos siguen ahí</strong>.</p>
-                <button className="boton chico principal" onClick={() => cambiarModo("limpieza")}>
-                  Pedir que borren mis datos de estas empresas →
+                <button className="boton chico principal" onClick={() => pedirBorrado(faltaBorrar)}>
+                  Pedir borrado de {faltaBorrar.length === 1 ? "esta empresa" : `estas ${faltaBorrar.length}`} →
                 </button>
               </div>
             )}
             <div className="acciones-poda">
-              <button className="boton chico" onClick={() => { p.onVaciar(); volver(); }}>Vaciar lista</button>
               <button className="boton chico" onClick={volver}>Volver a la lista</button>
             </div>
           </div>
