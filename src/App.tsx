@@ -458,6 +458,14 @@ export default function App() {
           onReclamoRegistrado={reclamoRegistrado}
           onSeleccionar={(id) => elegir(id)}
           onMinimizar={() => setPodaAbierta(false)}
+          estadoDe={(id) => {
+            const hs = new Set(datos.hallazgos.filter((h) => h.entidad_id === id).map((h) => h.id));
+            const ultima = datos.acciones.filter((a) => hs.has(a.hallazgo_id) && a.fecha_envio).sort((a, b) => (b.fecha_envio ?? "").localeCompare(a.fecha_envio ?? ""))[0];
+            if (!ultima) return null;
+            const f = ultima.fecha_envio!.split("-").reverse().slice(0, 2).join("/");
+            const que = ({ baja_newsletter: "baja pedida", reclamo_supresion: "carta enviada", opt_out_broker: "opt-out pedido", cierre_cuenta: "cierre pedido" } as Record<string, string>)[ultima.tipo] ?? "pedido enviado";
+            return `${que} el ${f}${ultima.estado === "vencido" ? " · venció" : ultima.estado === "resuelto" ? " · cumplida" : ""}`;
+          }}
         />
       ) : (
         bolsa.length > 0 && (

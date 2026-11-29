@@ -220,3 +220,16 @@ html, body, #root { margin: 0; height: 100%; overflow: hidden; background: var(-
   .poda { bottom: 0; max-height: 55vh; }
   .panel.con-poda { display: none; }
 }
+
+.pasos-guia { margin: 0 0 10px; padding-left: 18px; font-size: 12px; color: var(--texto); display: grid; gap: 2px; }
+.estado-previo { display: block; font-size: 11px; color: #ffe14d; }
+.exito { color: #39ff88; font-weight: 600; }
+.resultados { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 4px; font-size: 12px; }
+.resultados li { display: flex; justify-content: space-between; gap: 8px; }
+.resultados li small { color: var(--tenue); }
+.resultados li.hecha { color: #39ff88; }
+.resultados li.error { color: #ff5c7a; }
+.resultados li.salteada { color: var(--tenue); }
+.siguiente-paso { margin-top: 10px; padding-top: 10px; border-top: 1px solid #1d4b57; }
+.siguiente-paso p { margin: 0 0 8px; }
+.poda input[type="text"], .poda input:not([type]) { width: 100%; box-sizing: border-box; }

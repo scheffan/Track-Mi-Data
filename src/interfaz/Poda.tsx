@@ -42,7 +42,11 @@ interface Props {
   onReclamoRegistrado: (entidadId: string, plantilla: Plantilla) => void;
   onSeleccionar: (id: string) => void;
   onMinimizar: () => void;
+  /** Lo que ya se hizo con esa empresa (ej. "baja pedida el 29/11"), para mostrarlo en la lista. */
+  estadoDe: (entidadId: string) => string | null;
 }
+
+type ResultadoItem = { id: string; resultado: "hecha" | "salteada" | "error" };
 
 const NOMBRE_METODO: Record<MetodoBaja, string> = {
   un_clic: "Baja de un clic (automática)",
@@ -56,12 +60,13 @@ type Fase =
   | { tipo: "automatica"; hechas: number; total: number }
   | { tipo: "una_por_una"; cola: PlanBaja[]; indice: number }
   | { tipo: "cartas"; cola: string[]; indice: number }
-  | { tipo: "fin"; mensaje: string };
+  | { tipo: "fin"; modo: ModoPoda; items: ResultadoItem[] };
 
 export function Poda(p: Props) {
   const [fase, setFase] = useState<Fase>({ tipo: "lista" });
   const [copiado, setCopiado] = useState(false);
   const [resultado, setResultado] = useState({ hechas: 0, salteadas: 0 });
+  const items = useRef<ResultadoItem[]>([]);
   const cancelar = useRef(false);
 
   const planes = p.bolsa.map(p.planDe);
@@ -70,6 +75,7 @@ export function Poda(p: Props) {
 
   const empezarBajas = async () => {
     cancelar.current = false;
+    items.current = [];
     let hechas = 0;
     const automaticas = resumen.un_clic;
     setFase({ tipo: "automatica", hechas: 0, total: automaticas.length });
@@ -79,9 +85,10 @@ export function Poda(p: Props) {
         if (!p.esDemo && plan.destino) await enviarBajaUnClic(plan.destino);
         else await new Promise((r) => setTimeout(r, 250)); // en la demo se simula
         p.onBajaRegistrada(plan.entidadId);
+        items.current.push({ id: plan.entidadId, resultado: "hecha" });
         hechas++;
       } catch {
-        // si falla una, sigue con la siguiente
+        items.current.push({ id: plan.entidadId, resultado: "error" }); // si falla una, sigue con la siguiente
       }
       setFase({ tipo: "automatica", hechas, total: automaticas.length });
     }
@@ -91,19 +98,14 @@ export function Poda(p: Props) {
     else terminar(hechas, 0);
   };
 
-  const terminar = (hechas: number, salteadas: number) => {
-    const pendientes = resumen.ninguno.length;
-    setFase({
-      tipo: "fin",
-      mensaje:
-        p.modo === "desuscribir"
-          ? `Listo: ${hechas} bajas pedidas${salteadas ? `, ${salteadas} salteadas` : ""}.${pendientes ? ` ${pendientes} no ofrecen baja en los encabezados: probá desde un mail suyo o pasalas a Limpieza de datos.` : ""} En el próximo escaneo verificamos cuáles dejaron de escribirte (tienen 48 horas).`
-          : `Listo: ${hechas} pedidos de borrado registrados${salteadas ? `, ${salteadas} salteados` : ""}. La ley les da 5 días hábiles para responder; si no, el árbol te avisa.`,
-    });
+  const terminar = (_hechas: number, _salteadas: number) => {
+    setFase({ tipo: "fin", modo: p.modo, items: [...items.current] });
   };
 
   const avanzar = (hecho: boolean) => {
     if (fase.tipo !== "una_por_una" && fase.tipo !== "cartas") return;
+    const actual = fase.tipo === "una_por_una" ? fase.cola[fase.indice].entidadId : fase.cola[fase.indice];
+    items.current.push({ id: actual, resultado: hecho ? "hecha" : "salteada" });
     const r = { hechas: resultado.hechas + (hecho ? 1 : 0), salteadas: resultado.salteadas + (hecho ? 0 : 1) };
     setResultado(r);
     setCopiado(false);
@@ -115,7 +117,16 @@ export function Poda(p: Props) {
   const volver = () => {
     setFase({ tipo: "lista" });
     setResultado({ hechas: 0, salteadas: 0 });
+    items.current = [];
   };
+
+  /** Cambiar de modo siempre vuelve a la lista (antes quedaba pegado el resultado del otro modo). */
+  const cambiarModo = (m: ModoPoda) => {
+    p.onModo(m);
+    volver();
+  };
+  const ocupado = fase.tipo !== "lista" && fase.tipo !== "fin";
+  const accionables = resumen.un_clic.length + resumen.enlace.length + resumen.mail.length;
 
   return (
     <aside className="poda" aria-label="Lista de poda">
@@ -123,10 +134,10 @@ export function Poda(p: Props) {
       <h2>✂ Lista de poda · {p.bolsa.length}</h2>
 
       <div className="selector-modo modo-poda" role="group" aria-label="Qué querés hacer">
-        <button className={p.modo === "desuscribir" ? "activo" : ""} onClick={() => p.onModo("desuscribir")} disabled={fase.tipo !== "lista" && fase.tipo !== "fin"}>
+        <button className={p.modo === "desuscribir" ? "activo" : ""} onClick={() => cambiarModo("desuscribir")} disabled={ocupado}>
           Desuscribir
         </button>
-        <button className={p.modo === "limpieza" ? "activo" : ""} onClick={() => p.onModo("limpieza")} disabled={fase.tipo !== "lista" && fase.tipo !== "fin"}>
+        <button className={p.modo === "limpieza" ? "activo" : ""} onClick={() => cambiarModo("limpieza")} disabled={ocupado}>
           Limpieza de datos
         </button>
       </div>
@@ -135,6 +146,23 @@ export function Poda(p: Props) {
           ? "Corta los mails. Ojo: la empresa sigue teniendo tus datos."
           : "Pide a cada empresa que borre tus datos, con la carta de la ley de datos personales."}
       </p>
+      {fase.tipo === "lista" && p.bolsa.length > 0 && (
+        <ol className="pasos-guia">
+          {p.modo === "desuscribir" ? (
+            <>
+              <li>Revisá la lista (con × sacás las que no).</li>
+              <li>Tocá <strong>Dar de baja</strong>.</li>
+              <li>Las automáticas se hacen solas; las demás, de a una con tu confirmación.</li>
+            </>
+          ) : (
+            <>
+              <li>Escribí tu nombre (va en la carta).</li>
+              <li>Tocá <strong>Preparar cartas</strong>.</li>
+              <li>Para cada empresa: abrí el borrador en Gmail, envialo y marcá <strong>Ya la envié</strong>.</li>
+            </>
+          )}
+        </ol>
+      )}
 
       {p.bolsa.length === 0 && (
         <p className="tenue">
@@ -155,7 +183,10 @@ export function Poda(p: Props) {
                     <ul>
                       {resumen[m].map((plan) => (
                         <li key={plan.entidadId}>
-                          <button className="link" onClick={() => p.onSeleccionar(plan.entidadId)}>{etiqueta(plan.entidadId)}</button>
+                          <button className="link" onClick={() => p.onSeleccionar(plan.entidadId)}>
+                            {etiqueta(plan.entidadId)}
+                            {p.estadoDe(plan.entidadId) && <small className="estado-previo">{p.estadoDe(plan.entidadId)}</small>}
+                          </button>
                           <button className="mini" onClick={() => p.onQuitar(plan.entidadId)} aria-label={`Quitar ${etiqueta(plan.entidadId)}`}>×</button>
                         </li>
                       ))}
@@ -173,7 +204,10 @@ export function Poda(p: Props) {
               <ul className="lista-links">
                 {p.bolsa.map((id) => (
                   <li key={id}>
-                    <button className="link" onClick={() => p.onSeleccionar(id)}>{etiqueta(id)}</button>
+                    <button className="link" onClick={() => p.onSeleccionar(id)}>
+                      {etiqueta(id)}
+                      {p.estadoDe(id) && <small className="estado-previo">{p.estadoDe(id)}</small>}
+                    </button>
                     <button className="mini" onClick={() => p.onQuitar(id)} aria-label={`Quitar ${etiqueta(id)}`}>×</button>
                   </li>
                 ))}
@@ -183,16 +217,21 @@ export function Poda(p: Props) {
 
           <div className="acciones-poda">
             {p.modo === "desuscribir" ? (
-              <button className="boton" onClick={empezarBajas} disabled={resumen.un_clic.length + resumen.enlace.length + resumen.mail.length === 0}>
-                Empezar bajas
+              <button className="boton" onClick={empezarBajas} disabled={accionables === 0}>
+                Dar de baja {accionables === 1 ? "a 1 empresa" : `a las ${accionables}`}
               </button>
             ) : (
-              <button className="boton" onClick={() => setFase({ tipo: "cartas", cola: [...p.bolsa], indice: 0 })} disabled={!p.nombre.trim()}>
-                Preparar cartas (de a una)
+              <button
+                className="boton"
+                onClick={() => { items.current = []; setFase({ tipo: "cartas", cola: [...p.bolsa], indice: 0 }); }}
+                disabled={!p.nombre.trim()}
+              >
+                Preparar {p.bolsa.length === 1 ? "la carta" : `las ${p.bolsa.length} cartas`} (de a una)
               </button>
             )}
             <button className="boton chico" onClick={p.onVaciar}>Vaciar lista</button>
           </div>
+          {p.modo === "limpieza" && !p.nombre.trim() && <p className="advertencia">Escribí tu nombre arriba para poder empezar.</p>}
           {p.esDemo && <p className="tenue">En la demo las bajas se simulan: no se envía nada.</p>}
         </>
       )}
@@ -303,15 +342,53 @@ export function Poda(p: Props) {
         );
       })()}
 
-      {fase.tipo === "fin" && (
-        <div className="tarjeta-paso">
-          <p>{fase.mensaje}</p>
-          <div className="acciones-poda">
-            <button className="boton chico" onClick={() => { p.onVaciar(); volver(); }}>Vaciar lista</button>
-            <button className="boton chico" onClick={volver}>Volver a la lista</button>
+      {fase.tipo === "fin" && (() => {
+        const hechas = fase.items.filter((i) => i.resultado === "hecha");
+        const sinBaja = fase.modo === "desuscribir" ? resumen.ninguno : [];
+        return (
+          <div className="tarjeta-paso">
+            {fase.modo === "desuscribir" ? (
+              <>
+                <p className="exito">✓ Listo: se pidió la baja a {hechas.length} {hechas.length === 1 ? "empresa" : "empresas"}. No tenés que hacer nada más.</p>
+                <p className="tenue">
+                  Las automáticas se envían solas en el momento. Por regla de Gmail tienen <strong>48 horas</strong> para cumplir: en tu próximo escaneo
+                  después de ese plazo, las que dejaron de escribirte pasan a "Desuscripto" y las que siguieron, a "Venció el plazo".
+                </p>
+              </>
+            ) : (
+              <>
+                <p className="exito">✓ Listo: {hechas.length} {hechas.length === 1 ? "pedido de borrado registrado" : "pedidos de borrado registrados"}.</p>
+                <p className="tenue">La ley les da 5 días hábiles para responder. Si no responden, el árbol te avisa con "Venció el plazo".</p>
+              </>
+            )}
+            <ul className="resultados">
+              {fase.items.map((i) => (
+                <li key={i.id} className={i.resultado}>
+                  {i.resultado === "hecha" ? "✓" : i.resultado === "salteada" ? "–" : "✕"} {etiqueta(i.id)}
+                  <small>{i.resultado === "hecha" ? (fase.modo === "desuscribir" ? "baja pedida" : "carta enviada") : i.resultado === "salteada" ? "salteada" : "falló"}</small>
+                </li>
+              ))}
+              {sinBaja.map((plan) => (
+                <li key={plan.entidadId} className="salteada">
+                  – {etiqueta(plan.entidadId)} <small>no ofrece baja en sus mails</small>
+                </li>
+              ))}
+            </ul>
+            {fase.modo === "desuscribir" && (
+              <div className="siguiente-paso">
+                <p>¿Y ahora? Darte de baja corta los mails, pero <strong>tus datos siguen ahí</strong>.</p>
+                <button className="boton chico principal" onClick={() => cambiarModo("limpieza")}>
+                  Pedir que borren mis datos de estas empresas →
+                </button>
+              </div>
+            )}
+            <div className="acciones-poda">
+              <button className="boton chico" onClick={() => { p.onVaciar(); volver(); }}>Vaciar lista</button>
+              <button className="boton chico" onClick={volver}>Volver a la lista</button>
+            </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
     </aside>
   );
 }
