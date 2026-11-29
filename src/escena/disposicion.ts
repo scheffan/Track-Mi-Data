@@ -14,7 +14,7 @@
  * El ángulo que ocupa cada rama gruesa es proporcional a cuántas empresas muestra:
  * una rama abierta con 100 empresas tiene lugar; las cerradas ocupan poco.
  */
-import { ID_PODADAS, type Arbol, type Nodo } from "../modelo/arbol";
+import { ID_TRONCO_SECO, type Arbol, type Nodo } from "../modelo/arbol";
 import { ORDEN_FAMILIAS } from "../modelo/datos";
 
 export type Vec3 = [number, number, number];
@@ -22,8 +22,9 @@ export type Vec3 = [number, number, number];
 export const Y_SUELO = 0;
 export const POS_NUCLEO: Vec3 = [0, Y_SUELO, 0];
 export const POS_INTERNET: Vec3 = [0, 5, 0];
-/** Montón de ramas podadas: en el piso, al costado y lejos de las raíces, para no estorbar. */
-export const POS_PODADAS: Vec3 = [-9, Y_SUELO + 0.25, 6];
+/** Base del árbol seco (podadas): al costado, más chico, para no estorbar. */
+export const BASE_SECO: Vec3 = [11, Y_SUELO, -11];
+export const ESCALA_SECO = 0.55;
 
 const ORDEN_CATEGORIAS = [
   "finanzas", "estado", "servicio", "cuenta_vieja", "red_social", "laboral", "suscripcion", "articulo", "broker", "desconocida",
@@ -64,22 +65,37 @@ export function disponer(arbol: Arbol): Map<string, Vec3> {
     pos.set(n.id, [Math.cos(a) * radio, y, Math.sin(a) * radio]);
   });
 
-  // Ramas gruesas: cada una ocupa un ángulo proporcional a las empresas que muestra.
-  const grupos = de("grupo").filter((g) => g.id !== ID_PODADAS).sort(
+  const ramas = de("rama");
+  const hojas = de("hoja");
+  const grupos = de("grupo");
+  copa(pos, grupos.filter((g) => !g.podada), ramas, hojas, [0, 0, 0], 1);
+
+  // Árbol seco: misma estructura, más chico y al costado.
+  if (arbol.nodos.some((n) => n.id === ID_TRONCO_SECO)) {
+    pos.set(ID_TRONCO_SECO, [BASE_SECO[0], BASE_SECO[1] + POS_INTERNET[1] * ESCALA_SECO, BASE_SECO[2]]);
+    copa(pos, grupos.filter((g) => g.podada), ramas, hojas, BASE_SECO, ESCALA_SECO);
+  }
+
+  return pos;
+}
+
+/** Ramas gruesas, empresas y follaje de un árbol con base en `base` y tamaño `e`. */
+function copa(pos: Map<string, Vec3>, grupos: Nodo[], ramas: Nodo[], hojas: Nodo[], base: Vec3, e: number): void {
+  const [bx, by, bz] = base;
+  const ordenados = grupos.sort(
     (a, b) => ORDEN_CATEGORIAS.indexOf(a.categoria ?? "") - ORDEN_CATEGORIAS.indexOf(b.categoria ?? ""),
   );
-  const ramas = de("rama");
-  const ramasDe = new Map(grupos.map((g) => [g.id, ramas.filter((r) => r.grupo === g.id).sort(porPrioridad)]));
+  const ramasDe = new Map(ordenados.map((g) => [g.id, ramas.filter((r) => r.grupo === g.id).sort(porPrioridad)]));
   const peso = (g: Nodo) => 1 + (ramasDe.get(g.id)?.length ?? 0);
-  const pesoTotal = grupos.reduce((s, g) => s + peso(g), 0) || 1;
+  const pesoTotal = ordenados.reduce((s, g) => s + peso(g), 0) || 1;
 
   let inicio = 0.3;
-  grupos.forEach((g, indice) => {
+  ordenados.forEach((g, indice) => {
     const ancho = (peso(g) / pesoTotal) * Math.PI * 2;
     const centro = inicio + ancho / 2;
     // Alturas alternadas para que los nombres de las ramas gruesas vecinas no se pisen.
     const yGrupo = Y_GRUPO + (indice % 2) * 0.7;
-    pos.set(g.id, [Math.cos(centro) * RADIO_GRUPO, yGrupo, Math.sin(centro) * RADIO_GRUPO]);
+    pos.set(g.id, [bx + Math.cos(centro) * RADIO_GRUPO * e, by + yGrupo * e, bz + Math.sin(centro) * RADIO_GRUPO * e]);
 
     // Empresas en filas que se abren hacia afuera y hacia arriba, las más críticas primero.
     const lista = ramasDe.get(g.id) ?? [];
@@ -93,38 +109,26 @@ export function disponer(arbol: Arbol): Map<string, Vec3> {
       for (let k = 0; k < enEstaFila; k++, i++) {
         const a = enEstaFila === 1 ? centro : centro - util / 2 + (util * k) / (enEstaFila - 1);
         const y = yGrupo + 1.2 + fila * 0.9 + (k % 2) * 0.25;
-        pos.set(lista[i].id, [Math.cos(a) * radio, y, Math.sin(a) * radio]);
+        pos.set(lista[i].id, [bx + Math.cos(a) * radio * e, by + y * e, bz + Math.sin(a) * radio * e]);
       }
     }
     inicio += ancho;
+
+    // Follaje: las hojas de cada rama forman un racimo chico, hacia afuera y arriba de su rama.
+    for (const rama of lista) {
+      const p = pos.get(rama.id)!;
+      const rx = p[0] - bx;
+      const rz = p[2] - bz;
+      const largo = Math.hypot(rx, rz) || 1;
+      const suyas = hojas.filter((h) => h.entidad_id === rama.id).sort(porId);
+      const radio = (0.26 + suyas.length * 0.03) * Math.max(e, 0.75);
+      const c: Vec3 = [p[0] + (rx / largo) * (radio + 0.18), p[1] + 0.3, p[2] + (rz / largo) * (radio + 0.18)];
+      suyas.forEach((h, k) => {
+        const [fx, fy, fz] = fibonacci(k, suyas.length);
+        pos.set(h.id, [c[0] + fx * radio, c[1] + fy * radio, c[2] + fz * radio]);
+      });
+    }
   });
-
-  // Ramas podadas: tiradas en el piso alrededor del montón, en espiral, sin follaje.
-  if (arbol.nodos.some((n) => n.id === ID_PODADAS)) {
-    pos.set(ID_PODADAS, POS_PODADAS);
-    ramas.filter((r) => r.grupo === ID_PODADAS).sort(porId).forEach((r, k) => {
-      const a = k * 2.39996; // ángulo áureo: reparte parejo sin pisarse
-      const radio = 0.9 + 0.38 * Math.sqrt(k);
-      pos.set(r.id, [POS_PODADAS[0] + Math.cos(a) * radio, Y_SUELO + 0.12, POS_PODADAS[2] + Math.sin(a) * radio]);
-    });
-  }
-
-  // Follaje: las hojas de cada rama forman un racimo chico, hacia afuera y arriba de su rama.
-  for (const rama of ramas) {
-    const p = pos.get(rama.id);
-    if (!p) continue;
-    const [rx, ry, rz] = p;
-    const largo = Math.hypot(rx, rz) || 1;
-    const hojas = de("hoja").filter((h) => h.entidad_id === rama.id).sort(porId);
-    const radio = 0.26 + hojas.length * 0.03;
-    const centro: Vec3 = [rx + (rx / largo) * (radio + 0.18), ry + 0.3, rz + (rz / largo) * (radio + 0.18)];
-    hojas.forEach((h, k) => {
-      const [fx, fy, fz] = fibonacci(k, hojas.length);
-      pos.set(h.id, [centro[0] + fx * radio, centro[1] + fy * radio, centro[2] + fz * radio]);
-    });
-  }
-
-  return pos;
 }
 
 /** Donde queda un nodo caído: sobre el suelo, debajo de su lugar original. */
@@ -136,10 +140,11 @@ export function posicionCaida([x, , z]: Vec3): Vec3 {
  * Puntos de control de la curva entre dos nodos (Bézier cúbica).
  * Las curvas se acercan al eje central para que el conjunto parezca un árbol.
  */
-export function controlesCurva(a: Vec3, b: Vec3): [Vec3, Vec3] {
+export function controlesCurva(a: Vec3, b: Vec3, eje: Vec3 = [0, 0, 0]): [Vec3, Vec3] {
   const dy = b[1] - a[1];
+  const [ex, , ez] = eje;
   return [
-    [a[0] * 0.35, a[1] + dy * 0.5, a[2] * 0.35],
-    [b[0] * 0.55, a[1] + dy * 0.7, b[2] * 0.55],
+    [ex + (a[0] - ex) * 0.35, a[1] + dy * 0.5, ez + (a[2] - ez) * 0.35],
+    [ex + (b[0] - ex) * 0.55, a[1] + dy * 0.7, ez + (b[2] - ez) * 0.55],
   ];
 }

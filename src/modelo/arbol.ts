@@ -13,7 +13,7 @@ import type { Catalogo } from "./catalogo";
 import type { Accion, Categoria, DatoExpuesto, DatosUsuario, Entidad, Origen, Relacion, TipoAccion } from "./esquemas";
 import { FAMILIA_DE, NOMBRE_CATEGORIA, NOMBRE_DATO, type Familia } from "./datos";
 import { puntaje } from "./prioridad";
-import { estadoBaja, estaPodada, type EstadoBaja } from "./poda";
+import { estadoBaja, estadoBorrado, estaPodada, type EstadoBaja, type EstadoBorrado } from "./poda";
 
 export type NivelNodo = "dato" | "nucleo" | "tronco" | "grupo" | "rama" | "hoja";
 
@@ -55,6 +55,8 @@ export interface Nodo {
   podada: boolean;
   /** Ramas: dónde está la baja (pedido más reciente). */
   baja: EstadoBaja;
+  /** Ramas: dónde está el pedido de borrado. En el árbol seco define el color. */
+  borrado: EstadoBorrado;
 }
 
 export interface Arista {
@@ -76,8 +78,12 @@ export const ID_INTERNET = "internet";
 export const idRaiz = (d: DatoExpuesto) => `dato:${d}`;
 export const idHoja = (entidadId: string, d: DatoExpuesto) => `${entidadId}:${d}`;
 export const idGrupo = (c: Categoria) => `grupo:${c}`;
-/** El montón de ramas podadas, en el piso al costado del tronco. */
-export const ID_PODADAS = "grupo:podadas";
+/**
+ * Árbol seco: las empresas de las que te desuscribiste, con la misma estructura (tronco y ramas gruesas
+ * por categoría). Su color dice en qué está el pedido de borrado.
+ */
+export const ID_TRONCO_SECO = "tronco-seco";
+export const idGrupoSeco = (c: Categoria) => `seco:${c}`;
 
 /**
  * Acciones que, resueltas, sacan el dato de esa entidad.
@@ -137,6 +143,7 @@ function nodoBase(id: string, nivel: NivelNodo, etiqueta: string): Nodo {
     relaciones: [],
     podada: false,
     baja: { tipo: "ninguna" },
+    borrado: { tipo: "ninguno" },
   };
 }
 
@@ -168,10 +175,11 @@ export function construirArbol(
       for (const d of datosBorrados(accionesPorHallazgo.get(h.id) ?? [], h.datos_expuestos)) borrados.add(d);
     }
     const baja = estadoBaja(acciones);
-    const podada = estaPodada(baja) && borrados.size < datosRama.length;
+    const podada = estaPodada(baja);
+    const borrado = estadoBorrado(acciones);
     const estado = estadoVisual(entidad, acciones, datosRama.length, borrados.size);
     const origenes = [...new Set(hallazgos.map((h) => h.origen))];
-    const grupo = podada ? ID_PODADAS : idGrupo(entidad.categoria);
+    const grupo = podada ? idGrupoSeco(entidad.categoria) : idGrupo(entidad.categoria);
     const prioridad = puntaje(hallazgos, hoy);
 
     ramas.push({
@@ -189,15 +197,10 @@ export function construirArbol(
       relaciones: [...new Set(hallazgos.flatMap((h) => h.relaciones ?? []))],
       podada,
       baja,
+      borrado,
     });
 
     for (const d of datosRama) {
-      // Las podadas no dibujan follaje (no estorban), pero la raíz sigue sabiendo que tienen el dato.
-      if (podada) {
-        raices.get(d)?.ramas.push(entidadId);
-        if (!raices.has(d)) raices.set(d, { ...nodoBase(idRaiz(d), "dato", NOMBRE_DATO[d]), dato: d, familia: FAMILIA_DE[d], ramas: [entidadId] });
-        continue;
-      }
       const cae = borrados.has(d);
       hojas.push({
         ...nodoBase(idHoja(entidadId, d), "hoja", `${NOMBRE_DATO[d]} · ${entidad.nombre}`),
@@ -210,6 +213,7 @@ export function construirArbol(
         cae,
         grupo,
         prioridad,
+        podada,
       });
 
       const raiz = raices.get(d) ?? {
@@ -228,9 +232,7 @@ export function construirArbol(
     const cat = r.categoria!;
     const g =
       grupos.get(r.grupo!) ??
-      (r.podada
-        ? { ...nodoBase(ID_PODADAS, "grupo", "Podadas"), podada: true, estado: "desuscripto" as const }
-        : { ...nodoBase(r.grupo!, "grupo", NOMBRE_CATEGORIA[cat]), categoria: cat });
+      { ...nodoBase(r.grupo!, "grupo", NOMBRE_CATEGORIA[cat]), categoria: cat, podada: r.podada };
     g.ramas.push(r.id);
     g.prioridad = Math.max(g.prioridad, r.prioridad);
     grupos.set(r.grupo!, g);
@@ -239,9 +241,11 @@ export function construirArbol(
     g.cae = g.ramas.every((id) => ramas.find((r) => r.id === id)!.cae);
   }
 
+  const haySecas = ramas.some((r) => r.podada);
   const nodos: Nodo[] = [
     nodoBase(ID_NUCLEO, "nucleo", "Vos"),
     nodoBase(ID_INTERNET, "tronco", "Internet"),
+    ...(haySecas ? [{ ...nodoBase(ID_TRONCO_SECO, "tronco", "Podadas"), podada: true }] : []),
     ...[...raices.values()],
     ...grupos.values(),
     ...ramas,
@@ -254,6 +258,7 @@ export function construirArbol(
 
   for (const r of raices.values()) agregar(r.id, ID_NUCLEO, "raiz", null);
   agregar(ID_NUCLEO, ID_INTERNET, "tronco", null);
+  if (haySecas) agregar(ID_NUCLEO, ID_TRONCO_SECO, "tronco", "probable");
 
   const enArbol = new Set(ramas.map((r) => r.id));
   const conEntrada = new Set<string>();
@@ -262,10 +267,7 @@ export function construirArbol(
     agregar(f.entidad_origen_id, f.entidad_destino_id, "flujo", f.certeza);
     conEntrada.add(f.entidad_destino_id);
   }
-  for (const g of grupos.values()) {
-    if (g.podada) agregar(ID_NUCLEO, g.id, "rama", "probable");
-    else agregar(ID_INTERNET, g.id, "tronco", null);
-  }
+  for (const g of grupos.values()) agregar(g.podada ? ID_TRONCO_SECO : ID_INTERNET, g.id, "tronco", null);
   for (const r of ramas) {
     if (!conEntrada.has(r.id)) agregar(r.grupo!, r.id, "rama", r.consentida ? null : "probable");
   }

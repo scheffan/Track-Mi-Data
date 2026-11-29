@@ -3,9 +3,12 @@ import type { Categoria, DatoExpuesto, DatosUsuario, EstadoAccion, TipoAccion } 
 import type { Arbol, Nodo } from "../modelo/arbol";
 import { esBiometrico, NOMBRE_DATO, NOMBRE_FAMILIA } from "../modelo/datos";
 import { nivel } from "../modelo/prioridad";
-import { corta, enlaceGmailRemitente, estadoBorrado } from "../modelo/poda";
+import { corta, enlaceGmailRemitente, estadoBorrado, jurisdiccionPara } from "../modelo/poda";
+import { AAIP, enlaceHilo, textoDenuncia, type Clasificacion } from "../modelo/correspondencia";
+import type { Entidad, Accion } from "../modelo/esquemas";
+import { useState } from "react";
 import type { Remitente } from "../escaneo/clasificador";
-import { COLOR_APAGADO, COLOR_ESTADO, COLOR_FAMILIA, ETIQUETA_ESTADO } from "../escena/colores";
+import { COLOR_APAGADO, COLOR_BORRADO, COLOR_ESTADO, COLOR_FAMILIA, ETIQUETA_BORRADO, ETIQUETA_ESTADO } from "../escena/colores";
 
 const CATEGORIA: Record<Categoria, string> = {
   broker: "Data broker",
@@ -65,8 +68,12 @@ interface Props {
   cuenta?: string;
   /** La lista de poda está abierta abajo: el panel se achica para no pisarla. */
   conPoda?: boolean;
-  /** Mi árbol: la empresa respondió que borró tus datos. */
-  onConfirmarBorrado?: (entidadId: string) => void;
+  /** Mi árbol: leíste la respuesta de la empresa y nos decís qué dijo. */
+  onClasificar?: (entidadId: string, c: Clasificacion) => void;
+  /** Para la denuncia: tu nombre y tu mail. */
+  nombre?: string;
+  /** Ramas gruesas del árbol seco: sumar a la poda las que todavía tienen tus datos. */
+  onAgregarABolsa?: (ids: string[]) => void;
 }
 
 export function PanelNodo(props: Props) {
@@ -80,7 +87,13 @@ export function PanelNodo(props: Props) {
           <p>Las raíces son tus datos: de acá salen, suben por el tronco y terminan como hojas en cada empresa que los tiene.</p>
         </>
       )}
-      {nodo.nivel === "tronco" && (
+      {nodo.nivel === "tronco" && nodo.podada && (
+        <>
+          <h2>Árbol seco</h2>
+          <p>Las empresas de las que te desuscribiste, por categoría. Ya no te escriben, pero muchas todavía tienen tus datos: el color de cada una dice en qué está el pedido de borrado.</p>
+        </>
+      )}
+      {nodo.nivel === "tronco" && !nodo.podada && (
         <>
           <h2>Internet</h2>
           <p>El tronco: por acá viajan tus datos entre empresas, brokers y filtraciones hasta llegar a cada rama.</p>
@@ -97,13 +110,13 @@ export function PanelNodo(props: Props) {
 const fechaCorta = (f: string) => f.split("-").reverse().join("/");
 
 function bordeDe(n: Nodo): string {
-  if (n.podada) return "#8a94a8";
+  if (n.podada) return n.nivel === "rama" ? COLOR_BORRADO[n.borrado.tipo] : "#8a94a8";
   if (n.nivel === "rama") return COLOR_ESTADO[n.estado];
   if (n.familia) return COLOR_FAMILIA[n.familia];
   return "var(--cian)";
 }
 
-function PanelGrupo({ nodo, arbol, abierto, onAlternarGrupo, onSeleccionar, bolsa, onAlternarBolsa }: Props) {
+function PanelGrupo({ nodo, arbol, abierto, onAlternarGrupo, onSeleccionar, bolsa, onAlternarBolsa, onAgregarABolsa }: Props) {
   const ramas = arbol.nodos
     .filter((n) => n.nivel === "rama" && n.grupo === nodo.id)
     .sort((a, b) => b.prioridad - a.prioridad);
@@ -111,12 +124,23 @@ function PanelGrupo({ nodo, arbol, abierto, onAlternarGrupo, onSeleccionar, bols
     <>
       <p className="subtitulo">{nodo.podada ? "Montón de ramas podadas" : "Rama gruesa"} · {ramas.length} empresas</p>
       <h2>{nodo.etiqueta}</h2>
-      {nodo.podada && (
-        <p className="tenue">
-          Te desuscribiste de estas empresas y no hay señales de que te sigan mandando publicidad. Ojo: <strong>todavía tienen tus datos</strong>,
-          salvo las que confirmaron el borrado. Si alguna te vuelve a escribir, regresa al árbol.
-        </p>
-      )}
+      {nodo.podada && (() => {
+        const sinPedido = ramas.filter((r) => r.borrado.tipo === "ninguno" || r.borrado.tipo === "vencido" || r.borrado.tipo === "rechazado");
+        const conDatos = ramas.filter((r) => r.borrado.tipo !== "confirmado").length;
+        return (
+          <>
+            <p className="tenue">
+              Árbol seco: te desuscribiste de estas empresas. {conDatos ? <><strong>{conDatos} todavía tienen tus datos</strong>.</> : "Todas confirmaron el borrado."} El
+              color dice en qué está el borrado; si alguna te vuelve a escribir, regresa al árbol vivo.
+            </p>
+            {sinPedido.length > 0 && onAgregarABolsa && (
+              <button className="boton chico principal" onClick={() => onAgregarABolsa(sinPedido.map((r) => r.id))}>
+                Pedir borrado de {sinPedido.length === 1 ? "la que falta" : `las ${sinPedido.length} que faltan`} →
+              </button>
+            )}
+          </>
+        );
+      })()}
       {onAlternarGrupo && (
         <button className="boton chico" onClick={() => onAlternarGrupo(nodo.id)}>
           {abierto ? "Cerrar en el árbol" : "Abrir en el árbol"}
@@ -138,8 +162,8 @@ function PanelGrupo({ nodo, arbol, abierto, onAlternarGrupo, onSeleccionar, bols
             <button className="link" onClick={(e) => (e.ctrlKey || e.metaKey ? onAlternarBolsa(r.id) : onSeleccionar(r.id))}>
               {r.etiqueta}
             </button>
-            {nodo.podada && r.baja.tipo !== "ninguna" ? (
-              <small className="tenue">{r.baja.tipo === "verificada" ? "✓ verificada" : `baja ${corta(r.baja.fecha)}`}</small>
+            {nodo.podada ? (
+              <small style={{ color: COLOR_BORRADO[r.borrado.tipo] }}>{ETIQUETA_BORRADO[r.borrado.tipo]}</small>
             ) : (
               <span className={`prioridad ${nivel(r.prioridad)}`}>{nivel(r.prioridad)}</span>
             )}
@@ -175,7 +199,7 @@ function PanelRaiz({ nodo, arbol, catalogo, onSeleccionar }: Props) {
   );
 }
 
-function PanelRama({ nodo, arbol, catalogo, datos, aviso, onBorrar, onSeleccionar, modo, onDescartar, bolsa, onAlternarBolsa, remitente, cuenta, onConfirmarBorrado }: Props) {
+function PanelRama({ nodo, arbol, catalogo, datos, aviso, onBorrar, onSeleccionar, modo, onDescartar, bolsa, onAlternarBolsa, remitente, cuenta, onClasificar, nombre }: Props) {
   const hallazgo = datos.hallazgos.find((h) => nodo.hallazgo_ids.includes(h.id));
   const entidad = catalogo.entidades.find((e) => e.id === nodo.entidad_id)!;
   const acciones = datos.acciones.filter((a) => nodo.hallazgo_ids.includes(a.hallazgo_id));
@@ -192,7 +216,9 @@ function PanelRama({ nodo, arbol, catalogo, datos, aviso, onBorrar, onSelecciona
       </p>
       <h2>{entidad.nombre}</h2>
       {nodo.podada ? (
-        <span className="chip" style={{ color: "#8a94a8", borderColor: "#8a94a8" }}>✂ Podada (sigue con tus datos)</span>
+        <span className="chip" style={{ color: COLOR_BORRADO[nodo.borrado.tipo], borderColor: COLOR_BORRADO[nodo.borrado.tipo] }}>
+          ✂ Podada · {ETIQUETA_BORRADO[nodo.borrado.tipo]}
+        </span>
       ) : (
         <span className="chip" style={{ color: COLOR_ESTADO[nodo.estado], borderColor: COLOR_ESTADO[nodo.estado] }}>
           {ETIQUETA_ESTADO[nodo.estado]}
@@ -212,7 +238,7 @@ function PanelRama({ nodo, arbol, catalogo, datos, aviso, onBorrar, onSelecciona
           </p>
           {nodo.podada && (
             <p className="tenue">
-              {nodo.baja.tipo === "esperando" ? "Si te vuelve a mandar publicidad después del plazo, regresa al árbol." : "Dejó de mandarte publicidad"}. Ojo: todavía tiene tus datos.
+              {nodo.baja.tipo === "esperando" ? "Si te vuelve a mandar publicidad después del plazo, regresa al árbol" : "Dejó de mandarte publicidad"}. Ojo: todavía tiene tus datos.
             </p>
           )}
         </div>
@@ -310,14 +336,15 @@ function PanelRama({ nodo, arbol, catalogo, datos, aviso, onBorrar, onSelecciona
           Simular borrado de todo
         </button>
       )}
-      {!enDemo && onConfirmarBorrado && (borrado.tipo === "enviado" || borrado.tipo === "vencido") && (
-        <button
-          className="boton chico secundario"
-          onClick={() => onConfirmarBorrado(entidad.id)}
-          title="Usalo cuando la empresa te responda que eliminó tus datos. Las hojas caen."
-        >
-          La empresa confirmó que borró mis datos
-        </button>
+      {borrado.tipo !== "ninguno" && (
+        <PedidoBorrado
+          entidad={entidad}
+          acciones={acciones}
+          cuenta={cuenta ?? ""}
+          dominio={remitente?.dominio ?? entidad.dominio}
+          nombre={nombre ?? ""}
+          onClasificar={!enDemo && onClasificar ? (c) => onClasificar(entidad.id, c) : undefined}
+        />
       )}
       <button className="boton chico secundario" onClick={() => onAlternarBolsa(entidad.id)}>
         {bolsa.has(entidad.id) ? "✓ En la lista de poda (quitar)" : "✂ Sumar a la lista de poda"}
@@ -330,6 +357,81 @@ function PanelRama({ nodo, arbol, catalogo, datos, aviso, onBorrar, onSelecciona
       {aviso && <p className="aviso">{aviso}</p>}
       {!entidad.verificado && <p className="tenue pie">Datos de catálogo pendientes de verificación.</p>}
     </>
+  );
+}
+
+/** Línea de tiempo del pedido de borrado: carta, plazo, respuesta, y qué hacer en cada caso. */
+function PedidoBorrado({ entidad, acciones, cuenta, dominio, nombre, onClasificar }: {
+  entidad: Entidad;
+  acciones: Accion[];
+  cuenta: string;
+  dominio: string;
+  nombre: string;
+  onClasificar?: (c: Clasificacion) => void;
+}) {
+  const [copiado, setCopiado] = useState(false);
+  const e = estadoBorrado(acciones);
+  const carta = acciones.filter((a) => a.tipo !== "baja_newsletter" && a.fecha_envio).sort((a, b) => (b.fecha_envio ?? "").localeCompare(a.fecha_envio ?? ""))[0];
+  if (e.tipo === "ninguno" || !carta) return null;
+  const jur = jurisdiccionPara(entidad);
+  const denuncia = textoDenuncia({
+    empresa: entidad.nombre, dominio, nombre, email: cuenta, fechaEnvio: carta.fecha_envio!, vence: carta.vence_el, codigo: carta.codigo, jurisdiccion: jur,
+  });
+  const verEnGmail = carta.hilo ? enlaceHilo(carta.hilo, cuenta) : enlaceGmailRemitente(dominio, cuenta);
+  return (
+    <div className={`pedido-borrado ${e.tipo}`}>
+      <h3>Pedido de borrado</h3>
+      <ol className="linea-tiempo">
+        <li className="hecho">Carta enviada el {corta(carta.fecha_envio!)}{carta.codigo ? <small> · {carta.codigo}</small> : null}</li>
+        {carta.vence_el && <li className={e.tipo === "vencido" ? "mal" : ""}>Plazo legal hasta el {corta(carta.vence_el)}</li>}
+        {e.tipo === "respondio" && <li className="ojo">✉ {e.posible ? "Posible respuesta" : "Respondió"} el {corta(e.cuando)}</li>}
+        {e.tipo === "confirmado" && <li className="hecho">✓ Confirmó el borrado</li>}
+        {e.tipo === "rechazado" && <li className="mal">✕ Rechazó el pedido</li>}
+        {e.tipo === "vencido" && <li className="mal">Venció sin respuesta</li>}
+        {e.tipo === "enviado" && e.nota && <li>{e.nota}</li>}
+      </ol>
+
+      {(e.tipo === "respondio" || e.tipo === "enviado") && (
+        <>
+          <p className="tenue">
+            {e.tipo === "respondio"
+              ? "No leemos el contenido de tus mails: abrilo y contanos qué dijo."
+              : "Si te respondieron (por mail o por otro medio), contanos qué dijeron."}
+            {e.tipo === "respondio" && e.posible && " Lo detectamos por el asunto: puede no ser la respuesta a tu carta."}
+          </p>
+          <a className="boton chico" href={verEnGmail} target="_blank" rel="noopener noreferrer">
+            {e.tipo === "respondio" ? "Abrir la respuesta en Gmail ↗" : "Ver la carta en Gmail ↗"}
+          </a>
+          {onClasificar && (
+            <div className="clasificar">
+              <button className="boton chico" onClick={() => onClasificar("confirmo")}>✓ Confirmó el borrado</button>
+              <button className="boton chico" onClick={() => onClasificar("rechazo")}>✕ Lo rechazó</button>
+              <button className="boton chico" onClick={() => onClasificar("pide_datos")}>? Pide más datos</button>
+            </div>
+          )}
+        </>
+      )}
+
+      {(e.tipo === "vencido" || e.tipo === "rechazado") && (
+        <div className="denuncia">
+          <p>
+            {e.tipo === "vencido" ? "No respondieron a tiempo." : "Rechazaron tu pedido."}{" "}
+            {jur === "UE_GDPR" ? "Podés reclamar ante la autoridad de protección de datos de tu país." : "Podés hacer una denuncia gratuita ante la AAIP."}
+          </p>
+          {jur !== "UE_GDPR" && <p className="tenue">{AAIP.pasos}</p>}
+          <pre className="carta">{denuncia}</pre>
+          <div className="acciones-poda">
+            <button className="boton chico" onClick={() => navigator.clipboard?.writeText(denuncia).then(() => setCopiado(true)).catch(() => setCopiado(false))}>
+              {copiado ? "¡Copiado!" : "Copiar texto de la denuncia"}
+            </button>
+            {jur !== "UE_GDPR" && (
+              <a className="boton chico" href={AAIP.url} target="_blank" rel="noopener noreferrer">Ir a la AAIP ↗</a>
+            )}
+          </div>
+          <p className="tenue pie">Borrador sin revisión de un abogado.</p>
+        </div>
+      )}
+    </div>
   );
 }
 

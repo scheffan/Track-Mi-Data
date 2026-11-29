@@ -206,6 +206,16 @@ export const Accion = z
     respuesta: z.string().optional(),
     /** Por qué venció una baja: siguió mandando publicidad o te volviste a suscribir. Lo calcula el escaneo. */
     motivo: z.enum(["sigue_escribiendo", "resuscripcion"]).optional(),
+    /** Código único que va en el asunto de la carta ([TMD-XXXXX]): permite encontrarla en tus Enviados y sus respuestas. */
+    codigo: z.string().optional(),
+    /** Fecha de la respuesta de la empresa detectada en el escaneo (no leemos el contenido). */
+    respondio: z.string().optional(),
+    /** La respuesta se detectó por el asunto (sin el código): puede no ser la respuesta a la carta. */
+    respuesta_posible: z.boolean().optional(),
+    /** Hilo de Gmail de la carta, para abrir la respuesta. */
+    hilo: z.string().optional(),
+    /** Hasta qué fecha revisaste las respuestas (ej. "pide más datos": se sigue esperando). */
+    revisada: z.string().optional(),
   })
   .refine((a) => a.estado === "pendiente" || a.fecha_envio !== null, {
     message: "Una acción enviada necesita fecha de envío",

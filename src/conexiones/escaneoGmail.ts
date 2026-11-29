@@ -9,9 +9,48 @@ import { GMAIL_SCOPE, GOOGLE_CLIENT_ID } from "../config";
 import { AgrupadorRemitentes, type Remitente } from "../escaneo/clasificador";
 import { pedirToken, revocarToken } from "./google";
 import { CATEGORIAS_GMAIL, ClienteGmail, enParalelo, ErrorGmail } from "./gmail";
+import { PATRON_CODIGO, type CartaEnviada } from "../modelo/correspondencia";
+import { parsearFecha } from "../escaneo/mbox";
+
+/** Cuántos de tus Enviados (los más nuevos) se revisan buscando cartas de borrado con código. */
+export const ENVIADOS_A_REVISAR = 300;
+
+/**
+ * Busca tus cartas de borrado en Enviados (por el código [TMD-…] del asunto) y mira su hilo para saber
+ * si la empresa respondió. Solo encabezados: nunca el contenido. No toca tu pestaña Principal.
+ */
+export async function buscarCartas(gmail: ClienteGmail, limitar: () => Promise<void>, cancelado: () => boolean): Promise<CartaEnviada[]> {
+  const ids = await gmail.listar("SENT", ENVIADOS_A_REVISAR);
+  const cartas: CartaEnviada[] = [];
+  await enParalelo(
+    ids,
+    5,
+    async (id) => {
+      await limitar();
+      try {
+        const { hilo, campos } = await gmail.encabezadosDe(id, ["Subject", "To", "Date"]);
+        const codigo = (campos.get("subject") ?? "").match(PATRON_CODIGO)?.[1];
+        const fecha = parsearFecha(campos.get("date"));
+        if (!codigo || !fecha) return;
+        const para = (campos.get("to") ?? "").match(/[^<\s,]+@[^>\s,]+/)?.[0]?.toLowerCase() ?? "";
+        await limitar();
+        const mensajes = await gmail.hilo(hilo);
+        const respuestas = mensajes
+          .filter((m) => !m.etiquetas.includes("SENT"))
+          .map((m) => ({ fecha: parsearFecha(m.fecha) ?? "", de: m.de.match(/[^<\s]+@[^>\s]+/)?.[0]?.toLowerCase() ?? m.de }))
+          .filter((m) => m.fecha && m.fecha >= fecha);
+        cartas.push({ codigo, para, fecha, hilo, respuestas });
+      } catch {
+        // una que falle no frena el resto
+      }
+    },
+    cancelado,
+  );
+  return cartas;
+}
 
 export interface ProgresoGmail {
-  etapa: "permiso" | "listando" | "leyendo" | "cerrando";
+  etapa: "permiso" | "listando" | "leyendo" | "cartas" | "cerrando";
   leidos: number;
   total: number;
   empresas: number;
@@ -32,6 +71,8 @@ export interface OpcionesEscaneo {
 export interface ResultadoGmail {
   email: string;
   remitentes: Remitente[];
+  /** Cartas de borrado encontradas en tus Enviados. */
+  cartas: CartaEnviada[];
   leidos: number;
   total: number;
   fallidos: number;
@@ -114,7 +155,13 @@ export async function escanearGmail(o: OpcionesEscaneo): Promise<ResultadoGmail>
     );
     informar();
 
-    return { email: emailAddress, remitentes: agrupador.resultado(), leidos, total: lista.length, fallidos, interrumpido };
+    let cartas: CartaEnviada[] = [];
+    if (!detener()) {
+      avisar({ etapa: "cartas", leidos, total: lista.length, empresas: agrupador.resultado().length, fallidos });
+      cartas = await buscarCartas(gmail, limitar, detener).catch(() => []);
+    }
+
+    return { email: emailAddress, remitentes: agrupador.resultado(), cartas, leidos, total: lista.length, fallidos, interrumpido };
   } finally {
     // Principio de mínimo privilegio: el permiso se revoca apenas termina (o se corta) el escaneo.
     avisar({ etapa: "cerrando" });

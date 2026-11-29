@@ -68,6 +68,8 @@ npm run typecheck
 
 ## Estructura
 
+> 🗺️ Mapa completo con diagramas (módulos, escaneo, ciclo de vida de cada empresa, dónde se guarda cada cosa): [docs/ARQUITECTURA.md](docs/ARQUITECTURA.md)
+
 ```
 src/
 ├── modelo/

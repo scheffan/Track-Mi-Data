@@ -6,7 +6,7 @@
 import type { Relacion } from "./esquemas";
 import type { Familia } from "./datos";
 import { nivel } from "./prioridad";
-import { ID_PODADAS, type Arbol, type EstadoVisual, type Nodo } from "./arbol";
+import { ID_INTERNET, ID_TRONCO_SECO, type Arbol, type EstadoVisual, type Nodo } from "./arbol";
 
 export interface Filtros {
   busqueda: string;
@@ -16,7 +16,14 @@ export interface Filtros {
   soloPrioridadAlta: boolean;
   /** Solo empresas que únicamente te mandan publicidad (sin cuenta, compras ni procesos laborales). */
   soloPublicidad: boolean;
+  /** Podadas (ya no te escriben) que todavía tienen tus datos: falta pedir o confirmar el borrado. */
+  podadasConDatos?: boolean;
 }
+
+/** Qué árbol se ve: el vivo, el seco (podadas) o los dos. */
+export type QueArbol = "vivo" | "podadas" | "ambos";
+
+export const tieneDatosTodavia = (r: Nodo) => r.podada && r.borrado.tipo !== "confirmado";
 
 export const SIN_FILTROS: Filtros = {
   busqueda: "", estados: [], relaciones: [], familias: [], soloPrioridadAlta: false, soloPublicidad: false,
@@ -33,7 +40,7 @@ export const LIMITE_ABIERTO_POR_DEFECTO = 35;
 export function hayFiltros(f: Filtros): boolean {
   return (
     f.busqueda.trim() !== "" || f.estados.length > 0 || f.relaciones.length > 0 || f.familias.length > 0 ||
-    f.soloPrioridadAlta || f.soloPublicidad
+    f.soloPrioridadAlta || f.soloPublicidad || !!f.podadasConDatos
   );
 }
 
@@ -47,6 +54,7 @@ export function coincide(rama: Nodo, hojas: Nodo[], f: Filtros): boolean {
   if (f.familias.length && !hojas.some((h) => !h.cae && f.familias.includes(h.familia!))) return false;
   if (f.soloPrioridadAlta && nivel(rama.prioridad) !== "alta") return false;
   if (f.soloPublicidad && !esSoloPublicidad(rama)) return false;
+  if (f.podadasConDatos && !tieneDatosTodavia(rama)) return false;
   return true;
 }
 
@@ -65,31 +73,34 @@ export interface Vista {
  * @param abiertos ramas gruesas que el usuario abrió; null = automático
  *                 (todas abiertas si hay pocas empresas, cerradas si hay muchas).
  */
-export function calcularVista(arbol: Arbol, abiertos: Set<string> | null, f: Filtros): Vista {
+export function calcularVista(arbol: Arbol, abiertos: Set<string> | null, f: Filtros, que: QueArbol = "ambos"): Vista {
   const hojasDe = new Map<string, Nodo[]>();
   for (const n of arbol.nodos) {
     if (n.nivel === "hoja") hojasDe.set(n.entidad_id!, [...(hojasDe.get(n.entidad_id!) ?? []), n]);
   }
+  const deEsteArbol = (n: Nodo) => que === "ambos" || (que === "podadas") === n.podada;
   const ramas = arbol.nodos.filter((n) => n.nivel === "rama");
-  const coincidencias = ramas.filter((r) => coincide(r, hojasDe.get(r.id) ?? [], f)).sort((a, b) => b.prioridad - a.prioridad);
+  const coincidencias = ramas.filter((r) => deEsteArbol(r) && coincide(r, hojasDe.get(r.id) ?? [], f)).sort((a, b) => b.prioridad - a.prioridad);
 
   const conteo = new Map<string, number>();
   for (const r of coincidencias) conteo.set(r.grupo!, (conteo.get(r.grupo!) ?? 0) + 1);
 
   const filtrando = hayFiltros(f);
   const abiertosEfectivos = new Set<string>(
-    abiertos ?? (ramas.length <= LIMITE_ABIERTO_POR_DEFECTO ? [...conteo.keys()].filter((g) => g !== ID_PODADAS) : []),
+    abiertos ?? (ramas.length <= LIMITE_ABIERTO_POR_DEFECTO ? [...conteo.keys()] : []),
   );
   // Al filtrar, las ramas gruesas con resultados se abren solas (las podadas, solo si se busca por nombre).
-  if (filtrando) for (const g of conteo.keys()) if (g !== ID_PODADAS || f.busqueda.trim()) abiertosEfectivos.add(g);
+  if (filtrando) for (const g of conteo.keys()) abiertosEfectivos.add(g);
 
   const ramasVisibles = new Set(coincidencias.filter((r) => abiertosEfectivos.has(r.grupo!)).map((r) => r.id));
   const visible = (n: Nodo): boolean => {
     switch (n.nivel) {
       case "nucleo":
-      case "tronco":
       case "dato":
         return true;
+      case "tronco":
+        if (n.id === ID_TRONCO_SECO) return que !== "vivo" && [...conteo.keys()].some((g) => g.startsWith("seco:"));
+        return n.id !== ID_INTERNET || que !== "podadas";
       case "grupo":
         return conteo.has(n.id);
       case "rama":
@@ -111,8 +122,9 @@ export function calcularVista(arbol: Arbol, abiertos: Set<string> | null, f: Fil
 
 const ORDEN_GRUPOS = [
   "grupo:finanzas", "grupo:estado", "grupo:servicio", "grupo:cuenta_vieja", "grupo:red_social", "grupo:laboral",
-  "grupo:suscripcion", "grupo:articulo", "grupo:broker", "grupo:desconocida", ID_PODADAS,
+  "grupo:suscripcion", "grupo:articulo", "grupo:broker", "grupo:desconocida",
 ];
+const ordenGrupo = (id: string) => ORDEN_GRUPOS.indexOf(id.replace(/^seco:/, "grupo:"));
 
 /**
  * Nodos "hermanos" del elegido, en el mismo orden en que se dibujan:
@@ -129,7 +141,7 @@ export function hermanos(arbol: Arbol, id: string): Nodo[] {
     case "hoja":
       return delNivel.filter((n) => n.entidad_id === nodo.entidad_id).sort((a, b) => a.id.localeCompare(b.id));
     case "grupo":
-      return delNivel.sort((a, b) => ORDEN_GRUPOS.indexOf(a.id) - ORDEN_GRUPOS.indexOf(b.id));
+      return delNivel.filter((n) => n.podada === nodo.podada).sort((a, b) => ordenGrupo(a.id) - ordenGrupo(b.id));
     default:
       return delNivel;
   }

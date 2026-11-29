@@ -13,6 +13,7 @@ import type { Accion, DatoExpuesto, Entidad, Jurisdiccion, Plantilla } from "./e
 import type { Remitente } from "../escaneo/clasificador";
 import { calcularVencimiento, generarCarta, type CartaGenerada } from "./plantillas";
 import { NOMBRE_DATO } from "./datos";
+import { codigoCarta, conCodigo } from "./correspondencia";
 
 export type ModoPoda = "desuscribir" | "limpieza";
 
@@ -63,8 +64,9 @@ export function accionBajaEnviada(hallazgoId: string, hoy: string): Accion {
   };
 }
 
-export function accionReclamoEnviado(hallazgoId: string, plantilla: Plantilla, hoy: string): Accion {
+export function accionReclamoEnviado(hallazgoId: string, plantilla: Plantilla, hoy: string, codigo?: string): Accion {
   return {
+    ...(codigo ? { codigo } : {}),
     id: `reclamo-${hallazgoId}-${hoy}`,
     hallazgo_id: hallazgoId,
     tipo: "reclamo_supresion",
@@ -108,7 +110,8 @@ export function verificarAcciones(
       }
       return a;
     }
-    if (a.tipo === "reclamo_supresion" && hoy > a.vence_el) {
+    // Si la empresa respondió, no vence: falta que revises qué dijo.
+    if (a.tipo === "reclamo_supresion" && hoy > a.vence_el && !(a.respondio && (!a.revisada || a.respondio > a.revisada))) {
       return { ...a, estado: "vencido", respuesta: "Venció el plazo legal sin respuesta registrada" };
     }
     return a;
@@ -151,7 +154,8 @@ export const estaPodada = (e: EstadoBaja) => e.tipo === "esperando" || e.tipo ==
 /** Dónde está el pedido de borrado (carta legal o equivalente) de una empresa. */
 export type EstadoBorrado =
   | { tipo: "ninguno" }
-  | { tipo: "enviado"; fecha: string; vence: string | null }
+  | { tipo: "enviado"; fecha: string; vence: string | null; nota?: string }
+  | { tipo: "respondio"; fecha: string; cuando: string; posible: boolean; hilo?: string }
   | { tipo: "vencido"; fecha: string }
   | { tipo: "rechazado"; fecha: string }
   | { tipo: "confirmado"; fecha: string };
@@ -163,7 +167,10 @@ export function estadoBorrado(acciones: Accion[]): EstadoBorrado {
   if (a.estado === "resuelto") return { tipo: "confirmado", fecha };
   if (a.estado === "vencido") return { tipo: "vencido", fecha };
   if (a.estado === "rechazado") return { tipo: "rechazado", fecha };
-  return { tipo: "enviado", fecha, vence: a.vence_el };
+  if (a.respondio && (!a.revisada || a.respondio > a.revisada)) {
+    return { tipo: "respondio", fecha, cuando: a.respondio, posible: !!a.respuesta_posible, ...(a.hilo ? { hilo: a.hilo } : {}) };
+  }
+  return { tipo: "enviado", fecha, vence: a.vence_el, ...(a.revisada && a.respuesta ? { nota: a.respuesta } : {}) };
 }
 
 /** La empresa respondió que borró tus datos: el pedido de borrado pasa a resuelto. */
@@ -202,13 +209,15 @@ export function cartaParaEntidad(
   const plantilla = catalogo.plantillas.find((p) => p.jurisdiccion === jur && p.tipo_accion === "reclamo_supresion");
   if (!plantilla) return null;
   const [a, m, d] = hoy.split("-");
-  const carta = generarCarta(plantilla, {
+  const generada = generarCarta(plantilla, {
     empresa: entidad.nombre,
     nombre: persona.nombre,
     email: persona.email,
     datos_expuestos: datos.map((x) => NOMBRE_DATO[x].toLowerCase()).join(", "),
     fecha: `${d}/${m}/${a}`,
   });
+  // El código en el asunto permite encontrar la carta y sus respuestas en tu Gmail.
+  const carta = { ...generada, asunto: conCodigo(generada.asunto, codigoCarta(entidad.id, hoy)) };
   return { plantilla, carta };
 }
 

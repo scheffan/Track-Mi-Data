@@ -285,3 +285,17 @@ html, body, #root { margin: 0; height: 100%; overflow: hidden; background: var(-
 .boton.mini-boton:disabled { background: transparent; color: #8a94a8; border-color: #3a4456; opacity: 1; }
 .filas-poda .estado-previo { color: var(--tenue); font-size: 11px; }
 .filas-poda .estado-previo.aviso { color: #ff8a1f; }
+
+/* ---------- Pedido de borrado ---------- */
+.pedido-borrado { margin: 12px 0; padding: 10px; border: 1px solid #1d4b57; }
+.pedido-borrado.respondio { border-color: #3ad7ff; box-shadow: 0 0 10px rgba(58, 215, 255, 0.25); }
+.pedido-borrado.vencido, .pedido-borrado.rechazado { border-color: #ff8a1f; }
+.pedido-borrado h3 { margin-top: 0; }
+.linea-tiempo { margin: 0 0 8px; padding-left: 18px; font-size: 12px; display: grid; gap: 3px; }
+.linea-tiempo .hecho { color: #39ff88; }
+.linea-tiempo .mal { color: #ff8a1f; }
+.linea-tiempo .ojo { color: #3ad7ff; font-weight: 600; }
+.linea-tiempo small { color: var(--tenue); }
+.clasificar { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 8px; }
+.clasificar .boton { font-size: 11px; padding: 6px 4px; }
+.denuncia p { font-size: 12px; }

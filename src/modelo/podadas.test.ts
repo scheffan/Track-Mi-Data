@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { cargarCatalogo } from "./catalogo";
-import { construirArbol, ID_PODADAS } from "./arbol";
+import { construirArbol, ID_TRONCO_SECO, idGrupoSeco } from "./arbol";
 import { calcularVista, SIN_FILTROS } from "./vista";
 import { accionBajaEnviada, accionReclamoEnviado, confirmarBorrado, estadoBaja, estadoBorrado, estaPodada, verificarAcciones } from "./poda";
 import { armarMiArbol, type MiArbolGuardado } from "./miArbol";
 import { armarRespaldo, informeCsv, leerRespaldo, unirRespaldo } from "./respaldo";
 import { AgrupadorRemitentes, type Remitente } from "../escaneo/clasificador";
-import { disponer, POS_PODADAS } from "../escena/disposicion";
+import { BASE_SECO, disponer } from "../escena/disposicion";
 
 const rem = (cambios: Partial<Remitente>): Remitente => ({
   dominio: "tienda.com",
@@ -83,18 +83,25 @@ describe("Ramas podadas", () => {
     acciones: [accionBajaEnviada("h-correo-tienda-com", "2026-11-20")],
   };
 
-  it("la desuscripta sale del árbol vivo, sin follaje, y queda en el montón de podadas", () => {
+  it("la desuscripta pasa al árbol seco, en su categoría, con sus hojas", () => {
     const { catalogo, datos } = armarMiArbol(guardado, cargarCatalogo(), "2026-11-28");
     const arbol = construirArbol(catalogo, datos, "2026-11-28");
     const tienda = arbol.nodos.find((n) => n.id === "tienda-com")!;
-    expect(tienda).toMatchObject({ podada: true, grupo: ID_PODADAS });
+    expect(tienda).toMatchObject({ podada: true, grupo: idGrupoSeco(tienda.categoria!) });
     expect(tienda.baja.tipo).toBe("verificada");
-    expect(arbol.nodos.some((n) => n.nivel === "hoja" && n.entidad_id === "tienda-com")).toBe(false);
+    expect(tienda.borrado.tipo).toBe("ninguno");
+    expect(arbol.nodos.filter((n) => n.nivel === "hoja" && n.entidad_id === "tienda-com").every((h) => h.podada)).toBe(true);
     expect(arbol.nodos.find((n) => n.id === "otra-com")!.podada).toBe(false);
-    // El montón arranca cerrado y va al piso.
+    expect(arbol.aristas.some((a) => a.desde === ID_TRONCO_SECO && a.hasta === tienda.grupo)).toBe(true);
+    // El árbol seco va al costado, con su propia base.
     const vista = calcularVista(arbol, null, SIN_FILTROS);
-    expect(vista.abiertos.has(ID_PODADAS)).toBe(false);
-    expect(disponer(vista.arbol).get(ID_PODADAS)).toEqual(POS_PODADAS);
+    const pos = disponer(vista.arbol);
+    expect(pos.get(ID_TRONCO_SECO)![0]).toBe(BASE_SECO[0]);
+    expect(Math.hypot(pos.get("tienda-com")![0] - BASE_SECO[0], pos.get("tienda-com")![2] - BASE_SECO[2])).toBeLessThan(8);
+    // Ver solo un árbol esconde el otro.
+    expect(calcularVista(arbol, null, SIN_FILTROS, "vivo").arbol.nodos.some((n) => n.podada)).toBe(false);
+    expect(calcularVista(arbol, null, SIN_FILTROS, "podadas").arbol.nodos.some((n) => n.nivel === "rama" && !n.podada)).toBe(false);
+    expect(calcularVista(arbol, null, { ...SIN_FILTROS, podadasConDatos: true }).coincidencias.map((r) => r.id)).toEqual(["tienda-com"]);
   });
 
   it("si te vuelve a mandar publicidad, vuelve al árbol", () => {

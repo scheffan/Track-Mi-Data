@@ -14,6 +14,8 @@ interface Props {
   atenuada: boolean;
   /** Con muchas líneas en pantalla, los paquetes de luz se muestran solo en lo resaltado (rendimiento). */
   sinPaquetes?: boolean;
+  /** Eje del árbol al que pertenece la línea (el seco tiene el suyo). */
+  eje?: Vec3;
 }
 
 function lerp(a: Vec3, b: Vec3, t: number): Vec3 {
@@ -27,15 +29,15 @@ function semilla(texto: string): number {
   return (h % 1000) / 1000;
 }
 
-export function Arista3D({ arista, desde, hasta, color, resaltada, atenuada, sinPaquetes }: Props) {
+export function Arista3D({ arista, desde, hasta, color, resaltada, atenuada, sinPaquetes, eje }: Props) {
   const curva = useMemo(() => {
     // Rama → hoja es un tallo corto y recto; el resto, curvas que se acercan al eje.
     const [c1, c2]: [Vec3, Vec3] =
       arista.tipo === "hoja"
         ? [lerp(desde, hasta, 0.33), lerp(desde, hasta, 0.66)]
-        : controlesCurva(desde, hasta);
+        : controlesCurva(desde, hasta, eje);
     return new CubicBezierCurve3(new Vector3(...desde), new Vector3(...c1), new Vector3(...c2), new Vector3(...hasta));
-  }, [desde, hasta, arista.tipo]);
+  }, [desde, hasta, arista.tipo, eje]);
   const puntos = useMemo(() => curva.getPoints(48), [curva]);
 
   const probable = arista.certeza === "probable";

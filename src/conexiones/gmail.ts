@@ -86,6 +86,27 @@ export class ClienteGmail {
     return ids;
   }
 
+  /** Encabezados puntuales de un mensaje (para tus Enviados: asunto, destinatario y fecha). */
+  async encabezadosDe(id: string, nombres: string[]): Promise<{ hilo: string; campos: Map<string, string> }> {
+    const params = new URLSearchParams({ format: "metadata", fields: "threadId,payload/headers" });
+    for (const h of nombres) params.append("metadataHeaders", h);
+    const r = await this.get<{ threadId: string; payload?: { headers?: { name: string; value: string }[] } }>(`/messages/${id}?${params}`);
+    const campos = new Map<string, string>();
+    for (const h of r.payload?.headers ?? []) if (!campos.has(h.name.toLowerCase())) campos.set(h.name.toLowerCase(), h.value);
+    return { hilo: r.threadId, campos };
+  }
+
+  /** Mensajes de un hilo (solo remitente, fecha y etiquetas): para ver si la empresa respondió. */
+  async hilo(id: string): Promise<{ de: string; fecha: string; etiquetas: string[] }[]> {
+    const params = new URLSearchParams({ format: "metadata", fields: "messages(labelIds,payload/headers)" });
+    for (const h of ["From", "Date"]) params.append("metadataHeaders", h);
+    const r = await this.get<{ messages?: { labelIds?: string[]; payload?: { headers?: { name: string; value: string }[] } }[] }>(`/threads/${id}?${params}`);
+    return (r.messages ?? []).map((m) => {
+      const h = new Map((m.payload?.headers ?? []).map((x) => [x.name.toLowerCase(), x.value]));
+      return { de: h.get("from") ?? "", fecha: h.get("date") ?? "", etiquetas: m.labelIds ?? [] };
+    });
+  }
+
   /** Trae solo los encabezados que necesitamos de un mensaje. */
   async encabezados(id: string): Promise<EncabezadosMensaje | null> {
     const params = new URLSearchParams({ format: "metadata", fields: "id,labelIds,payload/headers" });

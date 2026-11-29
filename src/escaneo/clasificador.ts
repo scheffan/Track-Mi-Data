@@ -41,7 +41,11 @@ export interface Remitente {
   ultimoPublicidad?: string | null;
   /** Último mail de alta o bienvenida a una suscripción: señal de que te volviste a suscribir. */
   ultimaSuscripcion?: string | null;
+  /** Último mail con asunto de privacidad/datos personales: posible respuesta a una carta de borrado. */
+  ultimaPrivacidad?: string | null;
 }
+
+const RE_PRIVACIDAD = /privacidad|privacy|datos personales|personal data|supresi(ó|o)n|eliminaci(ó|o)n de (tus|sus) datos|data (deletion|erasure|request)|derechos arco|habeas data|gdpr|dsar/i;
 
 const RE_SUSCRIPCION = /suscri|subscri|newsletter|bienvenid|welcome/i;
 
@@ -105,6 +109,7 @@ export class AgrupadorRemitentes {
       if (esPublicidad && (!r.ultimoPublicidad || m.fecha > r.ultimoPublicidad)) r.ultimoPublicidad = m.fecha;
       const esAlta = tipos.includes("bienvenida") && RE_SUSCRIPCION.test(m.asunto);
       if (esAlta && (!r.ultimaSuscripcion || m.fecha > r.ultimaSuscripcion)) r.ultimaSuscripcion = m.fecha;
+      if (RE_PRIVACIDAD.test(m.asunto) && (!r.ultimaPrivacidad || m.fecha > r.ultimaPrivacidad)) r.ultimaPrivacidad = m.fecha;
     }
     // Si un mail ofrece baja de un clic, sus enlaces van primero (son los más nuevos y confiables).
     if (m.bajaUnClic && !r.unClic) {

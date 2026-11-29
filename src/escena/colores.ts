@@ -41,5 +41,26 @@ export const COLOR_INTERNET = "#00e5ff";
 export const COLOR_FONDO = "#04050b";
 export const COLOR_APAGADO = "#5b6478";
 
-/** Ramas podadas (te desuscribiste): grises, en el piso. */
+/** Árbol seco (podadas): tronco y ramas gruesas grises. */
 export const COLOR_PODADA = "#8a94a8";
+/** Hojas en el árbol seco: tus datos que la empresa todavía tiene, apagados. */
+export const COLOR_HOJA_SECA = "#6b7385";
+
+/** Color de cada empresa en el árbol seco: en qué está el pedido de borrado. */
+export const COLOR_BORRADO = {
+  ninguno: "#a8b0c0", // todavía tiene tus datos y no pediste nada
+  enviado: "#ffe14d", // carta enviada, esperando
+  respondio: "#3ad7ff", // respondió: revisá qué dijo
+  vencido: "#ff8a1f", // venció sin respuesta: reclamar
+  rechazado: "#8f7bff",
+  confirmado: "#5b6478", // borrado: rama pelada
+} as const;
+
+export const ETIQUETA_BORRADO = {
+  ninguno: "Todavía tiene tus datos",
+  enviado: "Carta enviada",
+  respondio: "Respondió: revisá",
+  vencido: "Venció: reclamar",
+  rechazado: "Rechazado",
+  confirmado: "Borrado",
+} as const;

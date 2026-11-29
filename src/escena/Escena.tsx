@@ -3,8 +3,8 @@ import { Canvas } from "@react-three/fiber";
 import { Grid, OrbitControls, Stars } from "@react-three/drei";
 import { Bloom, EffectComposer } from "@react-three/postprocessing";
 import { relacionados, type Arbol, type Nodo } from "../modelo/arbol";
-import { disponer, posicionCaida, type Vec3 } from "./disposicion";
-import { COLOR_ESTADO, COLOR_FAMILIA, COLOR_FONDO, COLOR_INTERNET, COLOR_NUCLEO, COLOR_PODADA } from "./colores";
+import { BASE_SECO, disponer, posicionCaida, type Vec3 } from "./disposicion";
+import { COLOR_BORRADO, COLOR_ESTADO, COLOR_FAMILIA, COLOR_FONDO, COLOR_HOJA_SECA, COLOR_INTERNET, COLOR_NUCLEO, COLOR_PODADA } from "./colores";
 import { Nodo3D } from "./Nodo3D";
 import { Arista3D } from "./Arista3D";
 import { Camara, type PedidoCamara } from "./Camara";
@@ -29,7 +29,11 @@ const DISTANCIA_FOCO = { dato: 6, nucleo: 9, tronco: 12, grupo: 14, rama: 5.5, h
 /** Raíces y hojas: color de su familia de datos. Ramas: estado del pedido. */
 function colorDe(n: Nodo): string {
   if (n.nivel === "nucleo") return COLOR_NUCLEO;
-  if (n.podada) return COLOR_PODADA;
+  if (n.podada) {
+    if (n.nivel === "rama") return COLOR_BORRADO[n.borrado.tipo];
+    if (n.nivel === "hoja") return COLOR_HOJA_SECA;
+    return COLOR_PODADA;
+  }
   if (n.nivel === "tronco" || n.nivel === "grupo") return COLOR_INTERNET;
   if (n.nivel === "rama") return COLOR_ESTADO[n.estado];
   return COLOR_FAMILIA[n.familia!];
@@ -106,6 +110,7 @@ export function Escena({ arbol, seleccion, mostrarEtiquetas, onSeleccionar, pedi
             resaltada={enFoco}
             atenuada={foco !== null && !enFoco}
             sinPaquetes={(aristas.length > 150 && !enFoco) || hasta.podada}
+            eje={hasta.podada ? BASE_SECO : undefined}
           />
         );
       })}

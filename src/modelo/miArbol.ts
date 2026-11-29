@@ -5,7 +5,9 @@
 import type { Catalogo } from "./catalogo";
 import type { Accion, DatosUsuario } from "./esquemas";
 import { proponerHallazgos, type Remitente } from "../escaneo/clasificador";
-import { verificarAcciones } from "./poda";
+import { accionReclamoEnviado, jurisdiccionPara, verificarAcciones } from "./poda";
+import { anotarRespuestas, entidadDeCarta, type CartaEnviada } from "./correspondencia";
+import { dominioBase } from "../escaneo/dominios";
 
 export interface MiArbolGuardado {
   version: 1;
@@ -15,6 +17,8 @@ export interface MiArbolGuardado {
   /** Entidades que el usuario marcó como "no es mío". */
   descartadas: string[];
   acciones: Accion[];
+  /** Cartas de borrado encontradas en tus Enviados (por su código en el asunto) y sus respuestas. */
+  cartas?: CartaEnviada[];
 }
 
 export const ID_MI_EMAIL = "mi-email";
@@ -40,15 +44,31 @@ export function armarMiArbol(
   const ids = new Set(hallazgos.map((h) => h.id));
   const remitenteDe = new Map(propuestas.map((p) => [p.entidad.id, p.remitente]));
   const remitentePorHallazgo = new Map(propuestas.map((p) => [p.hallazgo.id, p.remitente]));
-  const acciones = verificarAcciones(
-    guardado.acciones.filter((a) => ids.has(a.hallazgo_id)),
-    (h) => remitentePorHallazgo.get(h),
-    guardado.fecha,
-    hoy,
+  const entidades = [...catalogoBase.entidades, ...nuevas];
+  const cartas = guardado.cartas ?? [];
+
+  // Cartas que están en tus Enviados pero no en este navegador (lo borraste o cambiaste de compu): se recuperan.
+  const conocidos = new Set(guardado.acciones.map((a) => a.codigo).filter(Boolean));
+  const recuperadas: Accion[] = [];
+  for (const carta of cartas) {
+    if (conocidos.has(carta.codigo)) continue;
+    const entidad = entidadDeCarta(carta, entidades.filter((e) => propuestas.some((p) => p.entidad.id === e.id)), (e) => dominioBase(e.dominio));
+    const plantilla = entidad && catalogoBase.plantillas.find((pl) => pl.jurisdiccion === jurisdiccionPara(entidad) && pl.tipo_accion === "reclamo_supresion");
+    if (!entidad || !plantilla) continue;
+    for (const h of hallazgos.filter((x) => x.entidad_id === entidad.id)) {
+      recuperadas.push({ ...accionReclamoEnviado(h.id, plantilla, carta.fecha), codigo: carta.codigo, respuesta: "Recuperada de tus Enviados" });
+    }
+  }
+
+  const anotadas = anotarRespuestas(
+    [...guardado.acciones.filter((a) => ids.has(a.hallazgo_id)), ...recuperadas],
+    cartas,
+    (h) => remitentePorHallazgo.get(h)?.ultimaPrivacidad,
   );
+  const acciones = verificarAcciones(anotadas, (h) => remitentePorHallazgo.get(h), guardado.fecha, hoy);
   return {
     remitenteDe,
-    catalogo: { entidades: [...catalogoBase.entidades, ...nuevas], plantillas: catalogoBase.plantillas },
+    catalogo: { entidades, plantillas: catalogoBase.plantillas },
     datos: {
       version: 1,
       identificadores: [{ id: ID_MI_EMAIL, tipo: "email", valor: guardado.email, verificado: true }],

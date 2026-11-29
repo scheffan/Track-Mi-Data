@@ -8,7 +8,7 @@ import type { EstadoVisual, Nodo } from "../modelo/arbol";
 import { NOMBRE_CATEGORIA, NOMBRE_FAMILIA, ORDEN_FAMILIAS, type Familia } from "../modelo/datos";
 import { nivel } from "../modelo/prioridad";
 import { hayFiltros, SIN_FILTROS, type Filtros } from "../modelo/vista";
-import { COLOR_ESTADO, COLOR_FAMILIA, ETIQUETA_ESTADO } from "../escena/colores";
+import { COLOR_ESTADO, COLOR_FAMILIA, ETIQUETA_BORRADO, ETIQUETA_ESTADO } from "../escena/colores";
 
 const ESTADOS: EstadoVisual[] = ["sin_accion", "en_proceso", "vencido", "retenido", "parcial", "asegurado", "rechazado", "resuelto"];
 const RELACIONES: { valor: Relacion; nombre: string }[] = [
@@ -113,6 +113,10 @@ export function Explorador(props: Props) {
         <input type="checkbox" checked={filtros.soloPublicidad} onChange={(e) => set({ soloPublicidad: e.target.checked })} />
         Solo publicidad (sin cuenta, compras ni procesos laborales)
       </label>
+      <label className="check">
+        <input type="checkbox" checked={!!filtros.podadasConDatos} onChange={(e) => set({ podadasConDatos: e.target.checked })} />
+        Podadas que todavía tienen mis datos
+      </label>
 
       <div className="resumen-lista">
         <span>
@@ -131,7 +135,10 @@ export function Explorador(props: Props) {
       <p className="tenue atajos">↑ ↓ recorrer · Espacio o Ctrl+clic: sumar a la poda</p>
 
       <ul className="lista-empresas" ref={lista}>
-        {[...coincidencias.filter((r) => !r.podada), ...coincidencias.filter((r) => r.podada)].slice(0, MAX_LISTA).map((r, i, todas) => {
+        {[
+          ...coincidencias.filter((r) => !r.podada),
+          ...coincidencias.filter((r) => r.podada).sort((a, b) => (a.categoria ?? "").localeCompare(b.categoria ?? "") || b.prioridad - a.prioridad),
+        ].slice(0, MAX_LISTA).map((r, i, todas) => {
           const nv = nivel(r.prioridad);
           return (
             <li key={r.id} className={`${seleccion === r.id ? "elegida" : ""} ${bolsa.has(r.id) ? "en-bolsa" : ""} ${r.podada ? "podada" : ""} ${r.podada && !todas[i - 1]?.podada ? "primera-podada" : ""}`}>
@@ -146,7 +153,7 @@ export function Explorador(props: Props) {
                 <span className={`prioridad ${nv}`} title={`Prioridad ${nv} (${r.prioridad} puntos)`}>{nv}</span>
                 <span className="nombre-empresa">
                   {r.etiqueta}
-                  <small>{r.podada ? `✂ podada · baja ${r.baja.tipo !== "ninguna" ? r.baja.fecha.split("-").reverse().slice(0, 2).join("/") : ""}` : r.categoria ? NOMBRE_CATEGORIA[r.categoria] : ""}</small>
+                  <small>{r.podada ? `✂ ${r.categoria ? NOMBRE_CATEGORIA[r.categoria] : ""} · ${ETIQUETA_BORRADO[r.borrado.tipo]}` : r.categoria ? NOMBRE_CATEGORIA[r.categoria] : ""}</small>
                 </span>
                 <span className="puntos-datos" aria-label="Datos que tiene">
                   {hojasDe(r.id).map((h) => (

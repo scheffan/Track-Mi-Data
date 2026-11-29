@@ -9,15 +9,16 @@ import { escanearGmail, type ProgresoGmail } from "./conexiones/escaneoGmail";
 import { gmailDisponibleAqui } from "./config";
 import { Escena } from "./escena/Escena";
 import type { PedidoCamara } from "./escena/Camara";
-import type { Vec3 } from "./escena/disposicion";
-import { COLOR_ESTADO, COLOR_FAMILIA, ETIQUETA_ESTADO } from "./escena/colores";
+import { BASE_SECO, ESCALA_SECO, type Vec3 } from "./escena/disposicion";
+import { COLOR_BORRADO, COLOR_ESTADO, COLOR_FAMILIA, ETIQUETA_BORRADO, ETIQUETA_ESTADO } from "./escena/colores";
 import { PanelNodo } from "./interfaz/PanelNodo";
 import { Explorador } from "./interfaz/Explorador";
-import { calcularVista, hermanos, SIN_FILTROS, vecino, type Filtros } from "./modelo/vista";
+import { calcularVista, hermanos, SIN_FILTROS, tieneDatosTodavia, vecino, type Filtros, type QueArbol } from "./modelo/vista";
 import { Poda } from "./interfaz/Poda";
-import { accionBajaEnviada, accionReclamoEnviado, cartaParaEntidad, confirmarBorrado, estadoBorrado, planBaja, type PlanBaja } from "./modelo/poda";
+import { accionBajaEnviada, accionReclamoEnviado, cartaParaEntidad, estadoBorrado, planBaja, type PlanBaja } from "./modelo/poda";
 import { armarRespaldo, descargar, informeCsv, leerRespaldo, unirRespaldo } from "./modelo/respaldo";
 import { Buscador } from "./interfaz/Buscador";
+import { clasificarRespuesta, codigoCarta, type Clasificacion } from "./modelo/correspondencia";
 import type { Accion, Plantilla } from "./modelo/esquemas";
 
 const catalogoDemo = cargarCatalogo(true);
@@ -30,7 +31,8 @@ const VISTAS: { nombre: string; objetivo: Vec3; distancia: number; altura?: numb
   { nombre: "Copa", objetivo: [0, 8.5, 0], distancia: 15, altura: 4 },
   { nombre: "Tronco", objetivo: [0, 3, 0], distancia: 13 },
   { nombre: "Raíces", objetivo: [0, -2.5, 0], distancia: 9, altura: 5 },
-  { nombre: "Todo", objetivo: [0, 4.5, 0], distancia: 26 },
+  { nombre: "Todo", objetivo: [3, 4.5, -3], distancia: 32 },
+  { nombre: "Podadas", objetivo: [BASE_SECO[0], 4.5 * ESCALA_SECO, BASE_SECO[2]], distancia: 11, altura: 3 },
 ];
 const PASO_VERTICAL = 1.5;
 /** Mails por pestaña de Gmail en un escaneo (de los más nuevos a los más viejos). */
@@ -60,6 +62,7 @@ export default function App() {
   const [bolsa, setBolsa] = useState<string[]>([]);
   const [podaAbierta, setPodaAbierta] = useState(false);
   const [menuRespaldo, setMenuRespaldo] = useState(false);
+  const [queArbol, setQueArbol] = useState<QueArbol>("ambos");
   const archivoRespaldo = useRef<HTMLInputElement>(null);
   const [nombre, setNombre] = useState(() => {
     try {
@@ -76,12 +79,13 @@ export default function App() {
   }, [modo, miArbol, datosDemoActuales]);
 
   const arbol = useMemo(() => construirArbol(catalogo, datos), [catalogo, datos]);
-  const vista = useMemo(() => calcularVista(arbol, abiertos, filtros), [arbol, abiertos, filtros]);
+  const vista = useMemo(() => calcularVista(arbol, abiertos, filtros, queArbol), [arbol, abiertos, filtros, queArbol]);
   const nodo = seleccion ? arbol.nodos.find((n) => n.id === seleccion) ?? null : null;
   const hojas = arbol.nodos.filter((n) => n.nivel === "hoja");
   const caidas = hojas.filter((n) => n.cae).length;
   const todasLasRamas = arbol.nodos.filter((n) => n.nivel === "rama");
   const podadas = todasLasRamas.filter((n) => n.podada).length;
+  const conDatos = todasLasRamas.filter(tieneDatosTodavia).length;
   const empresas = todasLasRamas.length;
   const hojasDe = (ramaId: string) => hojas.filter((h) => h.entidad_id === ramaId);
 
@@ -126,7 +130,7 @@ export default function App() {
   };
   const bajaRegistrada = (entidadId: string) => registrarAcciones(entidadId, (h) => accionBajaEnviada(h, hoy()));
   const reclamoRegistrado = (entidadId: string, plantilla: Plantilla) =>
-    registrarAcciones(entidadId, (h) => accionReclamoEnviado(h, plantilla, hoy()));
+    registrarAcciones(entidadId, (h) => accionReclamoEnviado(h, plantilla, hoy(), codigoCarta(entidadId, hoy())));
 
   const cartaDe = (entidadId: string) => {
     const entidad = catalogo.entidades.find((e) => e.id === entidadId);
@@ -250,11 +254,24 @@ export default function App() {
     setAviso(soloDatos ? "Hoja marcada como borrada." : "Todo el follaje marcado como borrado.");
   };
 
-  /** La empresa respondió que borró tus datos (solo en mi árbol; en la demo se simula). */
-  const confirmarBorradoDe = (entidadId: string) => {
+  /** Leíste la respuesta de la empresa y nos contás qué dijo (solo en mi árbol). */
+  const clasificar = (entidadId: string, c: Clasificacion) => {
     const ids = new Set(datos.hallazgos.filter((h) => h.entidad_id === entidadId).map((h) => h.id));
-    setMiArbol((m) => (m ? { ...m, acciones: confirmarBorrado(m.acciones, ids, hoy()) } : m));
-    setAviso("Listo: marcado como borrado por la empresa.");
+    // Se guarda tu decisión junto con lo que vio el escaneo (respondió, hilo), pero sin congelar
+    // los estados calculados: esos se recalculan en cada escaneo.
+    const anotada = new Map(datos.acciones.map((a) => [a.id, a]));
+    setMiArbol((m) => {
+      if (!m) return m;
+      const recuperadas = datos.acciones
+        .filter((a) => ids.has(a.hallazgo_id) && a.tipo !== "baja_newsletter" && !m.acciones.some((x) => x.id === a.id))
+        .map((a) => ({ ...a, estado: "enviado" as const }));
+      const base = [...m.acciones, ...recuperadas].map((a) => {
+        const x = anotada.get(a.id);
+        return x && a.tipo !== "baja_newsletter" ? { ...a, respondio: x.respondio, respuesta_posible: x.respuesta_posible, hilo: x.hilo } : a;
+      });
+      return { ...m, acciones: clasificarRespuesta(base, ids, c, hoy()) };
+    });
+    setAviso(c === "confirmo" ? "Listo: borrado confirmado. Las hojas caen." : c === "rechazo" ? "Anotado: rechazó el pedido. Podés denunciarlo." : "Anotado: seguimos esperando.");
   };
 
   const accionesDe = (entidadId: string) => {
@@ -310,7 +327,8 @@ export default function App() {
           setModo("mio");
         },
       });
-      setMiArbol({ ...base, email: r.email, remitentes: r.remitentes });
+      // Si este escaneo no encontró cartas (ej. se cortó), se conservan las de antes.
+      setMiArbol({ ...base, email: r.email, remitentes: r.remitentes, cartas: r.cartas.length ? r.cartas : (miArbol?.cartas ?? []) });
       setModo("mio");
       setAbiertos(null);
       if (r.interrumpido) {
@@ -392,7 +410,7 @@ export default function App() {
           </p>
         )}
         <p className="contador">
-          {empresas - podadas} en el árbol{podadas ? ` · ${podadas} podadas` : ""} · {caidas} de {hojas.length} copias de tus datos borradas
+          {empresas - podadas} en el árbol{podadas ? ` · ${podadas} podadas (${conDatos} todavía con tus datos)` : ""} · {caidas} de {hojas.length} copias de tus datos borradas
         </p>
         <Buscador
           ramas={todasLasRamas}
@@ -417,6 +435,23 @@ export default function App() {
         >
           {miArbol ? "Volver a escanear Gmail" : "Armar mi árbol con Gmail"}
         </button>
+        {podadas > 0 && (
+          <div className="selector-modo" role="group" aria-label="Qué árbol ver">
+            {(["vivo", "podadas", "ambos"] as const).map((q) => (
+              <button
+                key={q}
+                className={queArbol === q ? "activo" : ""}
+                onClick={() => {
+                  setQueArbol(q);
+                  if (q === "podadas") irA(VISTAS.find((v) => v.nombre === "Podadas")!);
+                  if (q === "vivo") irA(VISTAS.find((v) => v.nombre === "Copa")!);
+                }}
+              >
+                {q === "vivo" ? "Árbol vivo" : q === "podadas" ? "Podadas" : "Ambos"}
+              </button>
+            ))}
+          </div>
+        )}
         <button className={`boton chico ${explorador ? "activo" : ""}`} onClick={() => setExplorador((v) => !v)}>
           Lista y filtros{vista.coincidencias.length !== empresas ? ` (${vista.coincidencias.length})` : ""}
         </button>
@@ -461,6 +496,8 @@ export default function App() {
                   ? "Esperando tu permiso en la ventana de Google…"
                   : p.etapa === "listando"
                     ? "Buscando mails en Notificaciones, Promociones y Social…"
+                    : p.etapa === "cartas"
+                      ? "Buscando tus cartas de borrado en Enviados y si las empresas respondieron…"
                     : p.etapa === "cerrando"
                       ? "Listo. Revocando el permiso de Google…"
                       : `Leyendo encabezados: ${p.leidos.toLocaleString("es-AR")} de ${p.total.toLocaleString("es-AR")} mails · ${p.empresas} empresas`}
@@ -468,7 +505,7 @@ export default function App() {
               {p?.etapa === "leyendo" && (
                 <div className="barra"><i style={{ width: `${(p.leidos / Math.max(1, p.total)) * 100}%` }} /></div>
               )}
-              <p className="tenue">Solo encabezados (remitente, asunto y fecha). Tu pestaña Principal no se lee.</p>
+              <p className="tenue">Solo encabezados (remitente, asunto y fecha). Tu pestaña Principal no se lee; de Enviados solo se miran las cartas con código [TMD-…].</p>
               <button className="boton chico" onClick={() => (cancelar.current = true)}>Detener</button>
             </>
           )}
@@ -495,6 +532,17 @@ export default function App() {
           ))}
           <span className="tenue">· rama gruesa: se los diste vos · punteada: llegaron por terceros</span>
         </div>
+        {podadas > 0 && (
+          <div>
+            <b>Árbol seco · borrado</b>
+            {(Object.keys(ETIQUETA_BORRADO) as (keyof typeof ETIQUETA_BORRADO)[]).map((k) => (
+              <span key={k}>
+                <i className="rombo" style={{ background: COLOR_BORRADO[k], boxShadow: `0 0 8px ${COLOR_BORRADO[k]}` }} />
+                {ETIQUETA_BORRADO[k]}
+              </span>
+            ))}
+          </div>
+        )}
       </footer>
 
       {podaAbierta ? (
@@ -547,7 +595,9 @@ export default function App() {
           remitente={remitenteDe?.get(nodo.entidad_id ?? "")}
           cuenta={modo === "mio" ? miArbol?.email ?? "" : ""}
           conPoda={podaAbierta}
-          onConfirmarBorrado={modo === "mio" ? confirmarBorradoDe : undefined}
+          onClasificar={modo === "mio" ? clasificar : undefined}
+          nombre={nombre}
+          onAgregarABolsa={agregarABolsa}
         />
       )}
     </div>
