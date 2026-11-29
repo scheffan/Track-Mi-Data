@@ -29,11 +29,11 @@ export const ETIQUETA_ESTADO: Record<EstadoVisual, string> = {
 /** Color de cada familia de datos (raíces y hojas). */
 export const COLOR_FAMILIA: Record<Familia, string> = {
   identidad: "#d6c8ff",
-  contacto: "#6ea8ff",
+  contacto: "#ff9f43", // naranja: que no se confunda con el celeste de las ramas
   finanzas: "#ffd166",
   biometrico: "#ff2bd6",
   actividad: "#b9fbc0",
-  credenciales: "#f4a261",
+  credenciales: "#ff6b6b",
 };
 
 export const COLOR_NUCLEO = "#ffffff";

@@ -255,3 +255,33 @@ export function enlaceGmailRemitente(dominio: string, cuenta?: string): string {
   const cuentaParam = cuenta ? `?authuser=${encodeURIComponent(cuenta)}` : "";
   return `https://mail.google.com/mail/${cuentaParam}#search/${encodeURIComponent(`from:${dominio}`)}`;
 }
+
+const NO_RESPONDE = /no-?reply|noreply|no_reply|noresponder|no-responder|donotreply|do-not-reply|mailer|bounce|notificaci|notification|newsletter|news@|marketing|promo/i;
+const ES_MAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+
+export interface Candidato {
+  mail: string;
+  /** De dónde sale: del catálogo (verificado a mano), una dirección desde la que te escribe, o una suposición. */
+  origen: "catalogo" | "remitente" | "habitual";
+}
+
+/**
+ * A quién mandarle la carta de borrado, de más a menos confiable:
+ * 1. el contacto del catálogo, 2. direcciones desde las que te escribe (salvo las "no-reply"),
+ * 3. las direcciones habituales de privacidad del dominio (pueden no existir: si rebota, probá otra).
+ */
+export function candidatosDestinatario(contacto: string | null, dominio: string, direcciones: string[]): Candidato[] {
+  const lista: Candidato[] = [];
+  const sumar = (mail: string, origen: Candidato["origen"]) => {
+    const m = mail.trim().toLowerCase();
+    if (ES_MAIL.test(m) && !lista.some((c) => c.mail === m)) lista.push({ mail: m, origen });
+  };
+  if (contacto) sumar(contacto, "catalogo");
+  for (const d of direcciones) if (!NO_RESPONDE.test(d)) sumar(d, "remitente");
+  if (dominio) for (const usuario of ["privacidad", "privacy", "datospersonales"]) sumar(`${usuario}@${dominio}`, "habitual");
+  return lista;
+}
+
+/** Búsqueda web de la política de privacidad de la empresa, para encontrar el mail correcto. */
+export const enlacePoliticaPrivacidad = (dominio: string) =>
+  `https://www.google.com/search?q=${encodeURIComponent(`política de privacidad datos personales site:${dominio}`)}`;

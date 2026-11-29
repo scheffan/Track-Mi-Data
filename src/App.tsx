@@ -15,7 +15,7 @@ import { PanelNodo } from "./interfaz/PanelNodo";
 import { Explorador } from "./interfaz/Explorador";
 import { calcularVista, hermanos, SIN_FILTROS, tieneDatosTodavia, vecino, type Filtros, type QueArbol } from "./modelo/vista";
 import { Poda } from "./interfaz/Poda";
-import { accionBajaEnviada, accionReclamoEnviado, cartaParaEntidad, estadoBorrado, planBaja, type PlanBaja } from "./modelo/poda";
+import { accionBajaEnviada, accionReclamoEnviado, candidatosDestinatario, cartaParaEntidad, estadoBorrado, planBaja, type PlanBaja } from "./modelo/poda";
 import { armarRespaldo, descargar, informeCsv, leerRespaldo, unirRespaldo } from "./modelo/respaldo";
 import { Desplegable } from "./interfaz/Desplegable";
 import { clasificarRespuesta, codigoCarta, type Clasificacion } from "./modelo/correspondencia";
@@ -137,6 +137,10 @@ export default function App() {
     const datosEmpresa = [...new Set(datos.hallazgos.filter((h) => h.entidad_id === entidadId).flatMap((h) => h.datos_expuestos))];
     return cartaParaEntidad(catalogo, entidad, datosEmpresa, { nombre, email: datos.identificadores.find((i) => i.tipo === "email")?.valor ?? "" }, hoy());
   };
+  const dominioDe = (entidadId: string) =>
+    remitenteDe?.get(entidadId)?.dominio ?? catalogo.entidades.find((e) => e.id === entidadId)?.dominio ?? "";
+  const candidatosDe = (entidadId: string) =>
+    candidatosDestinatario(destinatarioDe(entidadId), dominioDe(entidadId), remitenteDe?.get(entidadId)?.direcciones ?? []);
   const destinatarioDe = (entidadId: string) => {
     const c = catalogo.entidades.find((e) => e.id === entidadId)?.contacto_baja ?? null;
     return c && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(c) ? c : null;
@@ -581,7 +585,8 @@ export default function App() {
           nodoDe={(id) => arbol.nodos.find((n) => n.id === id)}
           planDe={planDe}
           cartaDe={cartaDe}
-          destinatarioDe={destinatarioDe}
+          candidatosDe={candidatosDe}
+          dominioDe={dominioDe}
           retencionDe={retencionDe}
           esDemo={modo === "demo"}
           cuenta={modo === "mio" ? miArbol?.email ?? "" : ""}
@@ -631,7 +636,8 @@ export default function App() {
                   plan: planDe(nodo.id),
                   borrado: estadoBorrado(accionesDe(nodo.id)),
                   carta: () => cartaDe(nodo.id),
-                  destinatario: destinatarioDe(nodo.id),
+                  candidatos: candidatosDe(nodo.id),
+                  dominio: dominioDe(nodo.id),
                   retencion: retencionDe(nodo.id),
                   esDemo: modo === "demo",
                   cuenta: modo === "mio" ? miArbol?.email ?? "" : "",

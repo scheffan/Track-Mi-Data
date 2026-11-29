@@ -5,7 +5,8 @@
 import { useState } from "react";
 import type { Nodo } from "../modelo/arbol";
 import type { Plantilla } from "../modelo/esquemas";
-import { enlaceBorrador, enlaceGmailRedactar, parsearMailto, QUE_PASA, type EstadoBorrado, type PlanBaja } from "../modelo/poda";
+import { enlaceBorrador, enlaceGmailRedactar, parsearMailto, QUE_PASA, type Candidato, type EstadoBorrado, type PlanBaja } from "../modelo/poda";
+import { ElegirDestinatario } from "./ElegirDestinatario";
 import type { CartaGenerada } from "../modelo/plantillas";
 import { enviarBajaUnClic } from "../conexiones/baja";
 import { botonBaja, botonBorrado } from "./botones";
@@ -15,7 +16,9 @@ export interface PropsAcciones {
   plan: PlanBaja;
   borrado: EstadoBorrado;
   carta: () => { plantilla: Plantilla; carta: CartaGenerada } | null;
-  destinatario: string | null;
+  /** A quién mandar la carta, del más confiable al menos. */
+  candidatos: Candidato[];
+  dominio: string;
   retencion: string | null;
   esDemo: boolean;
   cuenta: string;
@@ -31,6 +34,7 @@ export function AccionesEmpresa(p: PropsAcciones) {
   const [paso, setPaso] = useState<Paso>(null);
   const [nombre, setNombre] = useState(p.nombre);
   const [copiado, setCopiado] = useState(false);
+  const [para, setPara] = useState(p.candidatos[0]?.mail ?? "");
   const id = p.nodo.entidad_id ?? p.nodo.id;
   const baja = botonBaja(p.nodo, p.plan);
   const borrado = botonBorrado(p.borrado, p.retencion);
@@ -120,15 +124,15 @@ export function AccionesEmpresa(p: PropsAcciones) {
           <div className="tarjeta-paso">
             <p className="tenue">{armada.plantilla.referencias_legales[0]} · plazo: {armada.plantilla.plazo_respuesta_dias} días {armada.plantilla.tipo_plazo}</p>
             <pre className="carta">{armada.carta.cuerpo}</pre>
-            {!p.destinatario && <p className="advertencia">No tenemos el mail de privacidad de esta empresa: buscalo en su política de privacidad (suele ser privacidad@ o privacy@).</p>}
+            <ElegirDestinatario candidatos={p.candidatos} valor={para} onCambio={setPara} dominio={p.dominio} />
             <div className="acciones-poda">
-              <a className="boton chico principal" href={enlaceGmailRedactar({ para: p.destinatario, asunto: armada.carta.asunto, cuerpo: armada.carta.cuerpo, cuenta: p.cuenta })} target="_blank" rel="noopener noreferrer">
+              <a className="boton chico principal" href={enlaceGmailRedactar({ para: para || null, asunto: armada.carta.asunto, cuerpo: armada.carta.cuerpo, cuenta: p.cuenta })} target="_blank" rel="noopener noreferrer">
                 Abrir borrador en Gmail ↗
               </a>
               <button className="boton chico" onClick={() => navigator.clipboard?.writeText(`${armada.carta.asunto}\n\n${armada.carta.cuerpo}`).then(() => setCopiado(true)).catch(() => setCopiado(false))}>
                 {copiado ? "¡Copiada!" : "Copiar carta"}
               </button>
-              <a className="link" href={enlaceBorrador(p.destinatario, armada.carta.asunto, armada.carta.cuerpo)}>otro programa</a>
+              <a className="link" href={enlaceBorrador(para || null, armada.carta.asunto, armada.carta.cuerpo)}>otro programa</a>
             </div>
             <div className="acciones-poda">
               <button className="boton chico principal" onClick={() => { p.onReclamoRegistrado(id, armada.plantilla); setPaso("carta_lista"); }}>Ya la envié</button>

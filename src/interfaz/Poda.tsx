@@ -18,6 +18,7 @@ import {
   parsearMailto,
   QUE_PASA,
   resumirPlan,
+  type Candidato,
   type EstadoBorrado,
   type ModoPoda,
   type PlanBaja,
@@ -25,6 +26,7 @@ import {
 import type { CartaGenerada } from "../modelo/plantillas";
 import { enviarBajaUnClic } from "../conexiones/baja";
 import { botonBaja, botonBorrado, plural } from "./botones";
+import { ElegirDestinatario } from "./ElegirDestinatario";
 
 interface Props {
   bolsa: string[];
@@ -32,7 +34,8 @@ interface Props {
   planDe: (entidadId: string) => PlanBaja;
   borradoDe: (entidadId: string) => EstadoBorrado;
   cartaDe: (entidadId: string) => { plantilla: Plantilla; carta: CartaGenerada } | null;
-  destinatarioDe: (entidadId: string) => string | null;
+  candidatosDe: (entidadId: string) => Candidato[];
+  dominioDe: (entidadId: string) => string;
   /** Si la ley obliga a la empresa a guardar los datos, el motivo (no corresponde pedir el borrado). */
   retencionDe: (entidadId: string) => string | null;
   esDemo: boolean;
@@ -62,6 +65,8 @@ type Fase =
 export function Poda(p: Props) {
   const [fase, setFase] = useState<Fase>({ tipo: "lista" });
   const [copiado, setCopiado] = useState(false);
+  /** Destinatario elegido para cada empresa (si no elegiste, el primero propuesto). */
+  const [para, setPara] = useState<Record<string, string>>({});
   const [nombreTemporal, setNombreTemporal] = useState(p.nombre);
   const items = useRef<ResultadoItem[]>([]);
   const cancelar = useRef(false);
@@ -277,7 +282,8 @@ export function Poda(p: Props) {
       {fase.tipo === "cartas" && (() => {
         const id = fase.cola[fase.indice];
         const armada = p.cartaDe(id);
-        const destinatario = p.destinatarioDe(id);
+        const candidatos = p.candidatosDe(id);
+        const destinatario = (para[id] ?? candidatos[0]?.mail ?? "") || null;
         const retencion = p.retencionDe(id);
         if (retencion) {
           return (
@@ -297,7 +303,12 @@ export function Poda(p: Props) {
               <>
                 <p className="tenue">{armada.plantilla.referencias_legales[0]} · plazo: {armada.plantilla.plazo_respuesta_dias} días {armada.plantilla.tipo_plazo}</p>
                 <pre className="carta">{armada.carta.cuerpo}</pre>
-                {!destinatario && <p className="advertencia">No tenemos el mail de privacidad de esta empresa: buscalo en su política de privacidad (suele ser privacidad@ o privacy@).</p>}
+                <ElegirDestinatario
+                  candidatos={candidatos}
+                  valor={para[id] ?? candidatos[0]?.mail ?? ""}
+                  onCambio={(m) => setPara((x) => ({ ...x, [id]: m }))}
+                  dominio={p.dominioDe(id)}
+                />
                 <div className="acciones-poda">
                   <a
                     className="boton chico principal"

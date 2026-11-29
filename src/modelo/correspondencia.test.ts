@@ -77,3 +77,17 @@ describe("Denuncia", () => {
     expect(t).toContain("Ley 25.326");
   });
 });
+
+import { candidatosDestinatario } from "./poda";
+describe("A quién mandar la carta", () => {
+  it("primero el catálogo, después las direcciones reales (sin no-reply) y por último las habituales", () => {
+    const c = candidatosDestinatario(null, "shopping.com.ar", ["no-reply@shopping.com.ar", "Atencion@Shopping.com.ar", "newsletter@shopping.com.ar"]);
+    expect(c.map((x) => x.mail)).toEqual([
+      "atencion@shopping.com.ar",
+      "privacidad@shopping.com.ar",
+      "privacy@shopping.com.ar",
+      "datospersonales@shopping.com.ar",
+    ]);
+    expect(candidatosDestinatario("datos@gym.example", "gym.example", [])[0]).toEqual({ mail: "datos@gym.example", origen: "catalogo" });
+  });
+});
