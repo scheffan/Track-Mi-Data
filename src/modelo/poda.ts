@@ -137,3 +137,32 @@ export function enlaceBorrador(destinatario: string | null, asunto: string, cuer
   const para = destinatario && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(destinatario) ? encodeURIComponent(destinatario) : "";
   return `mailto:${para}?subject=${encodeURIComponent(asunto)}&body=${encodeURIComponent(cuerpo)}`;
 }
+
+/** Separa un enlace mailto: en destinatario, asunto y cuerpo. */
+export function parsearMailto(mailto: string): { para: string; asunto: string; cuerpo: string } {
+  const sinPrefijo = mailto.replace(/^mailto:/i, "");
+  const [direccion, consulta = ""] = sinPrefijo.split("?");
+  const params = new URLSearchParams(consulta);
+  return {
+    para: decodeURIComponent(direccion),
+    asunto: params.get("subject") ?? "",
+    cuerpo: params.get("body") ?? "",
+  };
+}
+
+/**
+ * Abre la ventana de redactar de Gmail con todo completo. Funciona aunque el navegador
+ * no tenga un programa de correo asociado a los enlaces mailto:.
+ */
+export function enlaceGmailRedactar(o: { para?: string | null; asunto: string; cuerpo: string; cuenta?: string }): string {
+  const p = new URLSearchParams({ view: "cm", fs: "1", su: o.asunto, body: o.cuerpo });
+  if (o.para && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(o.para)) p.set("to", o.para);
+  if (o.cuenta) p.set("authuser", o.cuenta);
+  return `https://mail.google.com/mail/?${p}`;
+}
+
+/** Abre tu Gmail mostrando solo los mails de ese remitente. */
+export function enlaceGmailRemitente(dominio: string, cuenta?: string): string {
+  const cuentaParam = cuenta ? `?authuser=${encodeURIComponent(cuenta)}` : "";
+  return `https://mail.google.com/mail/${cuentaParam}#search/${encodeURIComponent(`from:${dominio}`)}`;
+}

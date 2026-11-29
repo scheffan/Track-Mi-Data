@@ -9,7 +9,15 @@
 import { useRef, useState } from "react";
 import type { Nodo } from "../modelo/arbol";
 import type { Plantilla } from "../modelo/esquemas";
-import { enlaceBorrador, resumirPlan, type MetodoBaja, type ModoPoda, type PlanBaja } from "../modelo/poda";
+import {
+  enlaceBorrador,
+  enlaceGmailRedactar,
+  parsearMailto,
+  resumirPlan,
+  type MetodoBaja,
+  type ModoPoda,
+  type PlanBaja,
+} from "../modelo/poda";
 import type { CartaGenerada } from "../modelo/plantillas";
 import { enviarBajaUnClic } from "../conexiones/baja";
 
@@ -24,6 +32,8 @@ interface Props {
   /** Si la ley obliga a la empresa a guardar los datos, el motivo (no corresponde pedir el borrado). */
   retencionDe: (entidadId: string) => string | null;
   esDemo: boolean;
+  /** Tu cuenta de Gmail, para abrir la ventana de redactar en la cuenta correcta. */
+  cuenta: string;
   nombre: string;
   onNombre: (n: string) => void;
   onQuitar: (id: string) => void;
@@ -31,7 +41,7 @@ interface Props {
   onBajaRegistrada: (entidadId: string) => void;
   onReclamoRegistrado: (entidadId: string, plantilla: Plantilla) => void;
   onSeleccionar: (id: string) => void;
-  onCerrar: () => void;
+  onMinimizar: () => void;
 }
 
 const NOMBRE_METODO: Record<MetodoBaja, string> = {
@@ -109,7 +119,7 @@ export function Poda(p: Props) {
 
   return (
     <aside className="poda" aria-label="Lista de poda">
-      <button className="cerrar" onClick={p.onCerrar} aria-label="Cerrar lista de poda">×</button>
+      <button className="cerrar" onClick={p.onMinimizar} aria-label="Minimizar lista de poda" title="Minimizar">–</button>
       <h2>✂ Lista de poda · {p.bolsa.length}</h2>
 
       <div className="selector-modo modo-poda" role="group" aria-label="Qué querés hacer">
@@ -205,18 +215,28 @@ export function Poda(p: Props) {
             {plan.metodo === "enlace" ? (
               <p>Abrí su página de baja, confirmá ahí y volvé.</p>
             ) : (
-              <p>Se abre un mail de baja listo en tu programa de correo. Envialo y volvé.</p>
+              <p>Se abre la ventana de redactar de Gmail con el mail de baja listo. Envialo y volvé.</p>
             )}
-            {!p.esDemo && plan.destino && (
-              <a
-                className="boton"
-                href={plan.destino}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                {plan.metodo === "enlace" ? "Abrir página de baja" : "Abrir mail de baja"}
+            {!p.esDemo && plan.destino && plan.metodo === "enlace" && (
+              <a className="boton" href={plan.destino} target="_blank" rel="noopener noreferrer">
+                Abrir página de baja
               </a>
             )}
+            {!p.esDemo && plan.destino && plan.metodo === "mail" && (() => {
+              const m = parsearMailto(plan.destino);
+              const asunto = m.asunto || "Unsubscribe";
+              const cuerpo = m.cuerpo || "Por favor, dejen de enviarme correos a esta dirección. / Please unsubscribe me.";
+              return (
+                <>
+                  <a className="boton" href={enlaceGmailRedactar({ para: m.para, asunto, cuerpo, cuenta: p.cuenta })} target="_blank" rel="noopener noreferrer">
+                    Abrir mail de baja en Gmail
+                  </a>
+                  <p className="tenue pie">
+                    Para: {m.para} · <a className="link" href={enlaceBorrador(m.para, asunto, cuerpo)}>usar otro programa de correo</a>
+                  </p>
+                </>
+              );
+            })()}
             <div className="acciones-poda">
               <button className="boton chico principal" onClick={() => { p.onBajaRegistrada(plan.entidadId); avanzar(true); }}>
                 Listo, me di de baja
@@ -258,9 +278,15 @@ export function Poda(p: Props) {
                   >
                     {copiado ? "¡Copiada!" : "Copiar carta"}
                   </button>
-                  <a className="boton chico" href={enlaceBorrador(destinatario, armada.carta.asunto, armada.carta.cuerpo)} target="_blank" rel="noopener noreferrer">
-                    Abrir borrador en tu correo
+                  <a
+                    className="boton chico"
+                    href={enlaceGmailRedactar({ para: destinatario, asunto: armada.carta.asunto, cuerpo: armada.carta.cuerpo, cuenta: p.cuenta })}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    Abrir borrador en Gmail
                   </a>
+                  <a className="link" href={enlaceBorrador(destinatario, armada.carta.asunto, armada.carta.cuerpo)}>otro programa</a>
                 </div>
                 <div className="acciones-poda">
                   <button className="boton chico principal" onClick={() => { p.onReclamoRegistrado(id, armada.plantilla); avanzar(true); }}>

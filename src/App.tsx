@@ -449,6 +449,7 @@ export default function App() {
             return r?.aplica ? (r.motivo ?? "obligación legal") : null;
           }}
           esDemo={modo === "demo"}
+          cuenta={modo === "mio" ? miArbol?.email ?? "" : ""}
           nombre={nombre}
           onNombre={cambiarNombre}
           onQuitar={(id) => setBolsa((b) => b.filter((x) => x !== id))}
@@ -456,7 +457,7 @@ export default function App() {
           onBajaRegistrada={bajaRegistrada}
           onReclamoRegistrado={reclamoRegistrado}
           onSeleccionar={(id) => elegir(id)}
-          onCerrar={() => setPodaAbierta(false)}
+          onMinimizar={() => setPodaAbierta(false)}
         />
       ) : (
         bolsa.length > 0 && (
@@ -466,7 +467,7 @@ export default function App() {
         )
       )}
 
-      {nodo && !podaAbierta && (
+      {nodo && (
         <PanelNodo
           nodo={nodo}
           arbol={arbol}
@@ -482,6 +483,9 @@ export default function App() {
           bolsa={bolsaSet}
           onAlternarBolsa={alternarBolsa}
           onCerrar={() => seleccionar(null)}
+          remitente={remitenteDe?.get(nodo.entidad_id ?? "")}
+          cuenta={modo === "mio" ? miArbol?.email ?? "" : ""}
+          conPoda={podaAbierta}
         />
       )}
     </div>

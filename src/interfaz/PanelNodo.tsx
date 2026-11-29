@@ -3,6 +3,8 @@ import type { Categoria, DatoExpuesto, DatosUsuario, EstadoAccion, TipoAccion } 
 import type { Arbol, Nodo } from "../modelo/arbol";
 import { esBiometrico, NOMBRE_DATO, NOMBRE_FAMILIA } from "../modelo/datos";
 import { nivel } from "../modelo/prioridad";
+import { enlaceGmailRemitente } from "../modelo/poda";
+import type { Remitente } from "../escaneo/clasificador";
 import { COLOR_APAGADO, COLOR_ESTADO, COLOR_FAMILIA, ETIQUETA_ESTADO } from "../escena/colores";
 
 const CATEGORIA: Record<Categoria, string> = {
@@ -58,12 +60,17 @@ interface Props {
   /** Lista de poda. */
   bolsa: Set<string>;
   onAlternarBolsa: (id: string) => void;
+  /** Lo que se sabe del remitente (mi árbol): direcciones, últimos asuntos. */
+  remitente?: Remitente;
+  cuenta?: string;
+  /** La lista de poda está abierta abajo: el panel se achica para no pisarla. */
+  conPoda?: boolean;
 }
 
 export function PanelNodo(props: Props) {
-  const { nodo, onCerrar } = props;
+  const { nodo, onCerrar, conPoda } = props;
   return (
-    <aside className="panel" style={{ borderColor: bordeDe(nodo) }}>
+    <aside className={`panel ${conPoda ? "con-poda" : ""}`} style={{ borderColor: bordeDe(nodo) }}>
       <button className="cerrar" onClick={onCerrar} aria-label="Cerrar">×</button>
       {nodo.nivel === "nucleo" && (
         <>
@@ -84,6 +91,8 @@ export function PanelNodo(props: Props) {
     </aside>
   );
 }
+
+const fechaCorta = (f: string) => f.split("-").reverse().join("/");
 
 function bordeDe(n: Nodo): string {
   if (n.nivel === "rama") return COLOR_ESTADO[n.estado];
@@ -153,7 +162,7 @@ function PanelRaiz({ nodo, arbol, catalogo, onSeleccionar }: Props) {
   );
 }
 
-function PanelRama({ nodo, arbol, catalogo, datos, aviso, onBorrar, onSeleccionar, modo, onDescartar, bolsa, onAlternarBolsa }: Props) {
+function PanelRama({ nodo, arbol, catalogo, datos, aviso, onBorrar, onSeleccionar, modo, onDescartar, bolsa, onAlternarBolsa, remitente, cuenta }: Props) {
   const hallazgo = datos.hallazgos.find((h) => nodo.hallazgo_ids.includes(h.id));
   const entidad = catalogo.entidades.find((e) => e.id === nodo.entidad_id)!;
   const acciones = datos.acciones.filter((a) => nodo.hallazgo_ids.includes(a.hallazgo_id));
@@ -173,6 +182,32 @@ function PanelRama({ nodo, arbol, catalogo, datos, aviso, onBorrar, onSelecciona
       <span className={`prioridad ${nivel(nodo.prioridad)}`} title={`${nodo.prioridad} puntos`}>
         prioridad {nivel(nodo.prioridad)}
       </span>
+
+      {remitente && (
+        <>
+          <h3>Qué es</h3>
+          <p className="tenue">
+            {remitente.mensajes} mails{remitente.primero ? ` · desde ${fechaCorta(remitente.primero)}` : ""}
+            {remitente.ultimo ? ` · último ${fechaCorta(remitente.ultimo)}` : ""}
+          </p>
+          {remitente.direcciones?.length ? <p className="direcciones">{remitente.direcciones.join(" · ")}</p> : null}
+          {remitente.asuntos?.length ? (
+            <ul className="asuntos">
+              {remitente.asuntos.map((a, i) => (
+                <li key={i}>
+                  <span>“{a.asunto}”</span>
+                  {a.fecha && <small>{fechaCorta(a.fecha)}</small>}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="tenue">Volvé a escanear para ver los asuntos de sus últimos mails.</p>
+          )}
+          <a className="boton chico" href={enlaceGmailRemitente(remitente.dominio, cuenta)} target="_blank" rel="noopener noreferrer">
+            Ver sus mails en Gmail ↗
+          </a>
+        </>
+      )}
 
       <h3>Sus hojas: tus datos que tiene</h3>
       <ul className="hojas">

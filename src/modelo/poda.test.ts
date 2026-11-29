@@ -158,3 +158,30 @@ describe("Filtro 'solo publicidad'", () => {
     expect(esSoloPublicidad({ ...base, relaciones: [] })).toBe(false);
   });
 });
+
+describe("Enlaces de Gmail (sin depender de un programa de correo)", () => {
+  it("separa un mailto en destinatario, asunto y cuerpo", async () => {
+    const { parsearMailto } = await import("./poda");
+    expect(parsearMailto("mailto:noreply@juego.com?subject=unsubscribe&body=chau")).toEqual({
+      para: "noreply@juego.com",
+      asunto: "unsubscribe",
+      cuerpo: "chau",
+    });
+  });
+
+  it("arma la ventana de redactar de Gmail en la cuenta correcta", async () => {
+    const { enlaceGmailRedactar } = await import("./poda");
+    const url = new URL(enlaceGmailRedactar({ para: "baja@x.com", asunto: "Baja", cuerpo: "Hola", cuenta: "yo@gmail.com" }));
+    expect(url.origin + url.pathname).toBe("https://mail.google.com/mail/");
+    expect(url.searchParams.get("view")).toBe("cm");
+    expect(url.searchParams.get("to")).toBe("baja@x.com");
+    expect(url.searchParams.get("authuser")).toBe("yo@gmail.com");
+  });
+
+  it("abre Gmail filtrado por el remitente", async () => {
+    const { enlaceGmailRemitente } = await import("./poda");
+    expect(enlaceGmailRemitente("entregar.com", "yo@gmail.com")).toBe(
+      "https://mail.google.com/mail/?authuser=yo%40gmail.com#search/from%3Aentregar.com",
+    );
+  });
+});

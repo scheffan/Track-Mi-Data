@@ -117,3 +117,17 @@ describe("Clasificador", () => {
     }
   });
 });
+
+describe("Qué es cada remitente", () => {
+  it("guarda las direcciones y los asuntos más recientes (máximo 3)", () => {
+    const a = new AgrupadorRemitentes();
+    const base = { nombre: "Entregar", dominio: "entregar.com", enlacesBaja: [], esLista: true, etiquetas: [], bajaUnClic: false };
+    a.agregar({ ...base, de: "news@entregar.com", asunto: "Viejo", fecha: "2024-01-01" });
+    a.agregar({ ...base, de: "pedidos@entregar.com", asunto: "Tu pedido llegó", fecha: "2026-11-01" });
+    a.agregar({ ...base, de: "news@entregar.com", asunto: "Ofertas", fecha: "2026-10-01" });
+    a.agregar({ ...base, de: "news@entregar.com", asunto: "Más ofertas", fecha: "2026-09-01" });
+    const r = a.resultado()[0];
+    expect(r.direcciones).toEqual(["news@entregar.com", "pedidos@entregar.com"]);
+    expect(r.asuntos!.map((x) => x.asunto)).toEqual(["Tu pedido llegó", "Ofertas", "Más ofertas"]);
+  });
+});

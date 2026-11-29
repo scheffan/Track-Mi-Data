@@ -33,7 +33,13 @@ export interface Remitente {
   esSpam: boolean;
   /** Ofrece baja de un clic real (RFC 8058). Puede faltar en árboles escaneados con versiones viejas. */
   unClic?: boolean;
+  /** Direcciones desde las que escribe (hasta 3). Para saber "qué es" esta empresa. */
+  direcciones?: string[];
+  /** Asuntos de sus últimos mails (hasta 3, del más nuevo al más viejo). Quedan solo en tu navegador. */
+  asuntos?: { fecha: string | null; asunto: string }[];
 }
+
+const MAX_ASUNTOS = 3;
 
 const PALABRAS: [TipoMensaje, RegExp][] = [
   ["bienvenida", /bienvenid|welcome|confirm(á|a|e)? tu|confirma tu|verific|activ(á|a) tu cuenta|activate your|tu cuenta (fue|ha sido) cread|account (was )?created|registr(o|aste|ation)|sign(ed)? up/i],
@@ -65,8 +71,18 @@ export class AgrupadorRemitentes {
       enlacesBaja: [],
       esSpam: false,
       unClic: false,
+      direcciones: [],
+      asuntos: [],
     };
     r.mensajes++;
+    r.direcciones ??= [];
+    r.asuntos ??= [];
+    if (r.direcciones.length < 3 && !r.direcciones.includes(m.de)) r.direcciones.push(m.de);
+    if (m.asunto.trim()) {
+      r.asuntos.push({ fecha: m.fecha, asunto: m.asunto.trim().slice(0, 140) });
+      r.asuntos.sort((a, b) => (b.fecha ?? "").localeCompare(a.fecha ?? ""));
+      r.asuntos.length = Math.min(r.asuntos.length, MAX_ASUNTOS);
+    }
     if (m.fecha) {
       if (!r.primero || m.fecha < r.primero) r.primero = m.fecha;
       if (!r.ultimo || m.fecha > r.ultimo) r.ultimo = m.fecha;
