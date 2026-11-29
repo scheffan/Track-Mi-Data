@@ -14,7 +14,9 @@ interface Props {
   seleccionado: boolean;
   atenuado: boolean;
   mostrarEtiqueta: boolean;
-  onSeleccionar: (id: string) => void;
+  onSeleccionar: (id: string, agregar?: boolean) => void;
+  /** Está en la lista de poda (se marca con un halo blanco). */
+  enBolsa?: boolean;
   /** Ramas gruesas: si están abiertas y cuántas empresas tienen. */
   abierto?: boolean;
   conteo?: number;
@@ -39,7 +41,7 @@ function radioDe(n: Nodo): number {
   }
 }
 
-export function Nodo3D({ nodo, posicion, color, seleccionado, atenuado, mostrarEtiqueta, onSeleccionar, abierto, conteo }: Props) {
+export function Nodo3D({ nodo, posicion, color, seleccionado, atenuado, mostrarEtiqueta, onSeleccionar, abierto, conteo, enBolsa }: Props) {
   const grupo = useRef<Group>(null);
   const forma = useRef<Mesh>(null);
   const halo = useRef<MeshBasicMaterial>(null);
@@ -62,7 +64,7 @@ export function Nodo3D({ nodo, posicion, color, seleccionado, atenuado, mostrarE
 
     if (halo.current) {
       // Los biométricos laten fuerte: son los datos que no podés cambiar.
-      const base = seleccionado ? 0.24 : biometrico ? 0.16 : 0.08;
+      const base = enBolsa ? 0.3 : seleccionado ? 0.24 : biometrico ? 0.16 : 0.08;
       halo.current.opacity = atenuado || nodo.cae ? 0 : base + (biometrico ? Math.sin(t * 4) * 0.1 : 0);
     }
 
@@ -99,7 +101,7 @@ export function Nodo3D({ nodo, posicion, color, seleccionado, atenuado, mostrarE
   });
 
   const colorFinal = nodo.cae ? COLOR_APAGADO : color;
-  const colorHalo = biometrico ? COLOR_FAMILIA.biometrico : colorFinal;
+  const colorHalo = enBolsa ? "#ffffff" : biometrico ? COLOR_FAMILIA.biometrico : colorFinal;
 
   return (
     <group
@@ -107,7 +109,7 @@ export function Nodo3D({ nodo, posicion, color, seleccionado, atenuado, mostrarE
       position={inicial}
       onClick={(e) => {
         e.stopPropagation();
-        onSeleccionar(nodo.id);
+        onSeleccionar(nodo.id, e.ctrlKey || e.metaKey || e.shiftKey);
       }}
       onPointerOver={(e) => {
         e.stopPropagation();

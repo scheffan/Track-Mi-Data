@@ -55,6 +55,9 @@ interface Props {
   /** Ramas gruesas: si está abierta en el árbol y cómo abrirla o cerrarla. */
   abierto?: boolean;
   onAlternarGrupo?: (grupoId: string) => void;
+  /** Lista de poda. */
+  bolsa: Set<string>;
+  onAlternarBolsa: (id: string) => void;
 }
 
 export function PanelNodo(props: Props) {
@@ -88,7 +91,7 @@ function bordeDe(n: Nodo): string {
   return "var(--cian)";
 }
 
-function PanelGrupo({ nodo, arbol, abierto, onAlternarGrupo, onSeleccionar }: Props) {
+function PanelGrupo({ nodo, arbol, abierto, onAlternarGrupo, onSeleccionar, bolsa, onAlternarBolsa }: Props) {
   const ramas = arbol.nodos
     .filter((n) => n.nivel === "rama" && n.grupo === nodo.id)
     .sort((a, b) => b.prioridad - a.prioridad);
@@ -102,10 +105,21 @@ function PanelGrupo({ nodo, arbol, abierto, onAlternarGrupo, onSeleccionar }: Pr
         </button>
       )}
       <h3>Empresas, de mayor a menor prioridad</h3>
-      <ul className="lista-links">
+      <p className="tenue">+ o Ctrl+clic: sumar a la lista de poda</p>
+      <ul className="lista-grupo">
         {ramas.map((r) => (
-          <li key={r.id}>
-            <button className="link" onClick={() => onSeleccionar(r.id)}>{r.etiqueta}</button>{" "}
+          <li key={r.id} className={bolsa.has(r.id) ? "en-bolsa" : ""}>
+            <button
+              className={`mini ${bolsa.has(r.id) ? "activo" : ""}`}
+              onClick={() => onAlternarBolsa(r.id)}
+              aria-label={bolsa.has(r.id) ? `Quitar ${r.etiqueta} de la poda` : `Sumar ${r.etiqueta} a la poda`}
+              aria-pressed={bolsa.has(r.id)}
+            >
+              {bolsa.has(r.id) ? "✓" : "+"}
+            </button>
+            <button className="link" onClick={(e) => (e.ctrlKey || e.metaKey ? onAlternarBolsa(r.id) : onSeleccionar(r.id))}>
+              {r.etiqueta}
+            </button>
             <span className={`prioridad ${nivel(r.prioridad)}`}>{nivel(r.prioridad)}</span>
           </li>
         ))}
@@ -139,7 +153,7 @@ function PanelRaiz({ nodo, arbol, catalogo, onSeleccionar }: Props) {
   );
 }
 
-function PanelRama({ nodo, arbol, catalogo, datos, aviso, onBorrar, onSeleccionar, modo, onDescartar }: Props) {
+function PanelRama({ nodo, arbol, catalogo, datos, aviso, onBorrar, onSeleccionar, modo, onDescartar, bolsa, onAlternarBolsa }: Props) {
   const hallazgo = datos.hallazgos.find((h) => nodo.hallazgo_ids.includes(h.id));
   const entidad = catalogo.entidades.find((e) => e.id === nodo.entidad_id)!;
   const acciones = datos.acciones.filter((a) => nodo.hallazgo_ids.includes(a.hallazgo_id));
@@ -221,6 +235,9 @@ function PanelRama({ nodo, arbol, catalogo, datos, aviso, onBorrar, onSelecciona
           {modo === "demo" ? "Simular borrado de todo" : "Marcar todo como borrado"}
         </button>
       )}
+      <button className="boton chico secundario" onClick={() => onAlternarBolsa(entidad.id)}>
+        {bolsa.has(entidad.id) ? "✓ En la lista de poda (quitar)" : "✂ Sumar a la lista de poda"}
+      </button>
       {modo === "mio" && onDescartar && (
         <button className="boton chico secundario" onClick={() => onDescartar(entidad.id)}>
           No es mío: descartar

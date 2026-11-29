@@ -5,6 +5,7 @@
 import type { Catalogo } from "./catalogo";
 import type { Accion, DatosUsuario } from "./esquemas";
 import { proponerHallazgos, type Remitente } from "../escaneo/clasificador";
+import { verificarAcciones } from "./poda";
 
 export interface MiArbolGuardado {
   version: 1;
@@ -19,21 +20,41 @@ export interface MiArbolGuardado {
 export const ID_MI_EMAIL = "mi-email";
 const CLAVE = "track-mi-data:mi-arbol:v1";
 
-export function armarMiArbol(guardado: MiArbolGuardado, catalogoBase: Catalogo): { catalogo: Catalogo; datos: DatosUsuario } {
+export interface MiArbolArmado {
+  catalogo: Catalogo;
+  datos: DatosUsuario;
+  /** Remitente de cada empresa: de acá salen los enlaces de baja. */
+  remitenteDe: Map<string, Remitente>;
+}
+
+export function armarMiArbol(
+  guardado: MiArbolGuardado,
+  catalogoBase: Catalogo,
+  hoy: string = new Date().toISOString().slice(0, 10),
+): MiArbolArmado {
   const propuestas = proponerHallazgos(guardado.remitentes, catalogoBase, ID_MI_EMAIL, guardado.fecha).filter(
     (p) => !guardado.descartadas.includes(p.entidad.id),
   );
   const nuevas = propuestas.filter((p) => p.nueva).map((p) => p.entidad);
   const hallazgos = propuestas.map((p) => p.hallazgo);
   const ids = new Set(hallazgos.map((h) => h.id));
+  const remitenteDe = new Map(propuestas.map((p) => [p.entidad.id, p.remitente]));
+  const remitentePorHallazgo = new Map(propuestas.map((p) => [p.hallazgo.id, p.remitente]));
+  const acciones = verificarAcciones(
+    guardado.acciones.filter((a) => ids.has(a.hallazgo_id)),
+    (h) => remitentePorHallazgo.get(h),
+    guardado.fecha,
+    hoy,
+  );
   return {
+    remitenteDe,
     catalogo: { entidades: [...catalogoBase.entidades, ...nuevas], plantillas: catalogoBase.plantillas },
     datos: {
       version: 1,
       identificadores: [{ id: ID_MI_EMAIL, tipo: "email", valor: guardado.email, verificado: true }],
       hallazgos,
       flujos: [],
-      acciones: guardado.acciones.filter((a) => ids.has(a.hallazgo_id)),
+      acciones,
     },
   };
 }

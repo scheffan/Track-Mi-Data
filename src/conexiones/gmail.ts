@@ -10,7 +10,7 @@
 import { mensajeDesdeEncabezados, type EncabezadosMensaje } from "../escaneo/mbox";
 
 const API = "https://gmail.googleapis.com/gmail/v1/users/me";
-const ENCABEZADOS = ["From", "Subject", "Date", "List-Unsubscribe", "List-Id"];
+const ENCABEZADOS = ["From", "Subject", "Date", "List-Unsubscribe", "List-Unsubscribe-Post", "List-Id"];
 
 export const CATEGORIAS_GMAIL = ["CATEGORY_UPDATES", "CATEGORY_PROMOTIONS", "CATEGORY_SOCIAL"] as const;
 

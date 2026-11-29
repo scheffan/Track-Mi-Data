@@ -3,20 +3,22 @@ import { defineConfig, type Plugin } from 'vite'
 import { viteSingleFile } from 'vite-plugin-singlefile'
 
 /**
- * Política de seguridad de contenido (CSP): el navegador solo deja que la página hable con Google.
- * Aunque una dependencia fuera maliciosa, no podría mandar tus datos a otro sitio.
+ * Política de seguridad de contenido (CSP): el código de la página solo puede hacer pedidos a Google.
+ * Aunque una dependencia fuera maliciosa, no podría mandar tus datos a otro sitio con fetch.
+ * Excepción acotada: formularios hacia https (form-action/frame-src), necesarios para la baja de
+ * un clic (RFC 8058), que por definición va a la dirección https que publica cada empresa.
  */
 const CSP = [
   "default-src 'self'",
   "script-src 'self' https://accounts.google.com/gsi/client",
   "style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style",
   "connect-src 'self' https://gmail.googleapis.com https://accounts.google.com https://oauth2.googleapis.com",
-  "frame-src https://accounts.google.com",
+  "frame-src https:",
   "img-src 'self' data: blob:",
   "worker-src 'self' blob:",
   "object-src 'none'",
   "base-uri 'self'",
-  "form-action 'none'",
+  "form-action https:",
 ].join('; ')
 
 function politicaDeSeguridad(): Plugin {

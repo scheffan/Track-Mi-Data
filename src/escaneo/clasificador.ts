@@ -31,6 +31,8 @@ export interface Remitente {
   tipos: Partial<Record<TipoMensaje, number>>;
   enlacesBaja: string[]; // hasta 3
   esSpam: boolean;
+  /** Ofrece baja de un clic real (RFC 8058). Puede faltar en árboles escaneados con versiones viejas. */
+  unClic?: boolean;
 }
 
 const PALABRAS: [TipoMensaje, RegExp][] = [
@@ -62,6 +64,7 @@ export class AgrupadorRemitentes {
       tipos: {},
       enlacesBaja: [],
       esSpam: false,
+      unClic: false,
     };
     r.mensajes++;
     if (m.fecha) {
@@ -73,6 +76,11 @@ export class AgrupadorRemitentes {
     const remitenteLaboral = /careers|jobs|talent|recruit|seleccion|rrhh|hiring/i.test(`${m.de.split("@")[0]} ${m.nombre}`);
     if ((DOMINIOS_LABORALES.includes(base) || remitenteLaboral) && !tipos.includes("laboral")) tipos.push("laboral");
     for (const t of tipos) r.tipos[t] = (r.tipos[t] ?? 0) + 1;
+    // Si un mail ofrece baja de un clic, sus enlaces van primero (son los más nuevos y confiables).
+    if (m.bajaUnClic && !r.unClic) {
+      r.unClic = true;
+      r.enlacesBaja = [...m.enlacesBaja, ...r.enlacesBaja.filter((e) => !m.enlacesBaja.includes(e))].slice(0, 3);
+    }
     for (const e of m.enlacesBaja) if (r.enlacesBaja.length < 3 && !r.enlacesBaja.includes(e)) r.enlacesBaja.push(e);
     if (m.etiquetas.some((e) => /^(spam|correo no deseado)$/i.test(e))) r.esSpam = true;
     this.mapa.set(base, r);

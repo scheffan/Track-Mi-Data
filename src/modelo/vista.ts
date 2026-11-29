@@ -14,15 +14,27 @@ export interface Filtros {
   relaciones: Relacion[];
   familias: Familia[];
   soloPrioridadAlta: boolean;
+  /** Solo empresas que únicamente te mandan publicidad (sin cuenta, compras ni procesos laborales). */
+  soloPublicidad: boolean;
 }
 
-export const SIN_FILTROS: Filtros = { busqueda: "", estados: [], relaciones: [], familias: [], soloPrioridadAlta: false };
+export const SIN_FILTROS: Filtros = {
+  busqueda: "", estados: [], relaciones: [], familias: [], soloPrioridadAlta: false, soloPublicidad: false,
+};
+
+/** ¿Solo te manda publicidad? Son las más seguras para dar de baja en masa. */
+export function esSoloPublicidad(rama: Nodo): boolean {
+  return rama.relaciones.length > 0 && rama.relaciones.every((r) => r === "suscripcion");
+}
 
 /** Hasta esta cantidad de empresas, todas las ramas gruesas arrancan abiertas. */
 export const LIMITE_ABIERTO_POR_DEFECTO = 35;
 
 export function hayFiltros(f: Filtros): boolean {
-  return f.busqueda.trim() !== "" || f.estados.length > 0 || f.relaciones.length > 0 || f.familias.length > 0 || f.soloPrioridadAlta;
+  return (
+    f.busqueda.trim() !== "" || f.estados.length > 0 || f.relaciones.length > 0 || f.familias.length > 0 ||
+    f.soloPrioridadAlta || f.soloPublicidad
+  );
 }
 
 const normalizar = (t: string) => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
@@ -34,6 +46,7 @@ export function coincide(rama: Nodo, hojas: Nodo[], f: Filtros): boolean {
   if (f.relaciones.length && !f.relaciones.some((r) => rama.relaciones.includes(r))) return false;
   if (f.familias.length && !hojas.some((h) => !h.cae && f.familias.includes(h.familia!))) return false;
   if (f.soloPrioridadAlta && nivel(rama.prioridad) !== "alta") return false;
+  if (f.soloPublicidad && !esSoloPublicidad(rama)) return false;
   return true;
 }
 
@@ -94,4 +107,38 @@ export function calcularVista(arbol: Arbol, abiertos: Set<string> | null, f: Fil
     abiertos: new Set([...abiertosEfectivos].filter((g) => conteo.has(g))),
     conteo,
   };
+}
+
+const ORDEN_GRUPOS = [
+  "grupo:finanzas", "grupo:estado", "grupo:servicio", "grupo:cuenta_vieja", "grupo:red_social", "grupo:laboral",
+  "grupo:suscripcion", "grupo:articulo", "grupo:broker", "grupo:desconocida",
+];
+
+/**
+ * Nodos "hermanos" del elegido, en el mismo orden en que se dibujan:
+ * empresas de la misma rama gruesa (por prioridad), hojas de la misma empresa, ramas gruesas o raíces.
+ * Sirve para recorrer el árbol con las flechas ← →.
+ */
+export function hermanos(arbol: Arbol, id: string): Nodo[] {
+  const nodo = arbol.nodos.find((n) => n.id === id);
+  if (!nodo) return [];
+  const delNivel = arbol.nodos.filter((n) => n.nivel === nodo.nivel);
+  switch (nodo.nivel) {
+    case "rama":
+      return delNivel.filter((n) => n.grupo === nodo.grupo).sort((a, b) => b.prioridad - a.prioridad || a.id.localeCompare(b.id));
+    case "hoja":
+      return delNivel.filter((n) => n.entidad_id === nodo.entidad_id).sort((a, b) => a.id.localeCompare(b.id));
+    case "grupo":
+      return delNivel.sort((a, b) => ORDEN_GRUPOS.indexOf(a.id) - ORDEN_GRUPOS.indexOf(b.id));
+    default:
+      return delNivel;
+  }
+}
+
+/** El siguiente (+1) o anterior (−1) en una lista, dando la vuelta al llegar al final. */
+export function vecino<T extends { id: string }>(lista: T[], id: string | null, paso: 1 | -1): T | null {
+  if (lista.length === 0) return null;
+  const i = id ? lista.findIndex((n) => n.id === id) : -1;
+  if (i === -1) return paso === 1 ? lista[0] : lista[lista.length - 1];
+  return lista[(i + paso + lista.length) % lista.length];
 }

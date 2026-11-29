@@ -20,11 +20,15 @@ export interface EncabezadosMensaje {
   enlacesBaja: string[];
   /** true si el mail viene de una lista de distribución (newsletter). */
   esLista: boolean;
+  /** true si el remitente ofrece baja de un clic real (RFC 8058: List-Unsubscribe-Post). */
+  bajaUnClic: boolean;
   /** Etiquetas de Gmail (X-Gmail-Labels), si el archivo viene de Google Takeout. */
   etiquetas: string[];
 }
 
-const ENCABEZADOS_UTILES = new Set(["from", "subject", "date", "list-unsubscribe", "list-id", "x-gmail-labels"]);
+const ENCABEZADOS_UTILES = new Set([
+  "from", "subject", "date", "list-unsubscribe", "list-unsubscribe-post", "list-id", "x-gmail-labels",
+]);
 /** Límite de seguridad para no acumular encabezados enormes en memoria. */
 const MAX_BLOQUE_ENCABEZADOS = 64 * 1024;
 /** Línea separadora de MBOX: "From <remitente> <fecha con hora>". */
@@ -110,14 +114,16 @@ export function mensajeDesdeEncabezados(campos: Map<string, string>): Encabezado
   const { direccion, nombre } = parsearDireccion(decodificarMime(campos.get("from") ?? ""));
   const arroba = direccion.lastIndexOf("@");
   if (arroba < 1) return null;
+  const enlacesBaja = parsearListaBaja(campos.get("list-unsubscribe") ?? "");
   return {
     de: direccion,
     nombre,
     dominio: direccion.slice(arroba + 1),
     asunto: decodificarMime(campos.get("subject") ?? ""),
     fecha: parsearFecha(campos.get("date")),
-    enlacesBaja: parsearListaBaja(campos.get("list-unsubscribe") ?? ""),
+    enlacesBaja,
     esLista: campos.has("list-id") || campos.has("list-unsubscribe"),
+    bajaUnClic: /one-click/i.test(campos.get("list-unsubscribe-post") ?? "") && enlacesBaja.some((e) => e.startsWith("https:")),
     etiquetas: (campos.get("x-gmail-labels") ?? "")
       .split(",")
       .map((e) => decodificarMime(e).trim())

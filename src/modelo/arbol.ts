@@ -25,6 +25,7 @@ export type EstadoVisual =
   | "retenido" // obligación legal de conservar
   | "asegurado" // no se borró, pero se protegió (contraseña, 2FA)
   | "parcial" // se borró una parte de los datos
+  | "desuscripto" // dejó de mandarte mails, pero sigue teniendo tus datos
   | "resuelto"; // se borró todo: el follaje cae
 
 export interface Nodo {
@@ -71,13 +72,11 @@ export const idRaiz = (d: DatoExpuesto) => `dato:${d}`;
 export const idHoja = (entidadId: string, d: DatoExpuesto) => `${entidadId}:${d}`;
 export const idGrupo = (c: Categoria) => `grupo:${c}`;
 
-/** Acciones que, resueltas, sacan el dato de esa entidad. */
-export const ACCIONES_QUE_BORRAN: TipoAccion[] = [
-  "reclamo_supresion",
-  "opt_out_broker",
-  "cierre_cuenta",
-  "baja_newsletter",
-];
+/**
+ * Acciones que, resueltas, sacan el dato de esa entidad.
+ * Ojo: darse de baja de un newsletter NO está acá: corta los mails, pero la empresa conserva tus datos.
+ */
+export const ACCIONES_QUE_BORRAN: TipoAccion[] = ["reclamo_supresion", "opt_out_broker", "cierre_cuenta"];
 
 /** Datos que una acción resuelta efectivamente borró. */
 export function datosBorrados(acciones: Accion[], datosDelHallazgo: DatoExpuesto[]): Set<DatoExpuesto> {
@@ -104,6 +103,7 @@ export function estadoVisual(
   const pendientes = acciones.filter((a) => a.estado === "pendiente");
   if (resueltas.length > 0 && pendientes.length > 0) return "en_proceso";
   if (borrados > 0) return "parcial";
+  if (resueltas.some((a) => a.tipo === "baja_newsletter")) return "desuscripto";
   if (resueltas.length > 0) return "asegurado";
 
   return entidad.retencion_legal.aplica ? "retenido" : "sin_accion";

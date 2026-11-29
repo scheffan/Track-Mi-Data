@@ -10,6 +10,7 @@ export const COLOR_ESTADO: Record<EstadoVisual, string> = {
   retenido: "#ff3355",
   asegurado: "#3ad7ff",
   parcial: "#7fffd4",
+  desuscripto: "#a3b1ff",
   resuelto: "#5b6478",
 };
 
@@ -21,6 +22,7 @@ export const ETIQUETA_ESTADO: Record<EstadoVisual, string> = {
   retenido: "La ley obliga a guardarlo",
   asegurado: "Protegido",
   parcial: "Borrado en parte",
+  desuscripto: "Desuscripto (sigue con tus datos)",
   resuelto: "Borrado",
 };
 

@@ -108,7 +108,13 @@ src/
   - [x] Árbol que escala: ramas gruesas por categoría que se abren y cierran, prioridad por empresa, lista con buscador y filtros (estado, relación, tipo de dato, prioridad alta)
   - [x] Detección de procesos laborales (tienen tu CV aunque no sean suscripciones)
   - [ ] Guardado cifrado, actualización incremental, cruce con filtraciones y test de privacidad automático
-- [ ] **Fase 3:** acciones (bajas, cartas por ley, catálogo de borrado, priorización de filtraciones, seguimiento de plazos)
+- [ ] **Fase 3:** acciones
+  - [x] Lista de poda (Ctrl+clic en el árbol o la lista, casillas, botón + en cada rama gruesa, "sumar todas las filtradas")
+  - [x] Modo **Desuscribir**: baja de un clic automática (RFC 8058) de a una en segundo plano; enlaces y mails **de a uno**, con confirmación
+  - [x] Modo **Limpieza de datos**: carta legal por empresa (Ley 25.326 o GDPR), de a una, con copiar y abrir borrador
+  - [x] Verificación en el siguiente escaneo: si la empresa sigue escribiendo después de 48 h, la baja vence
+  - [x] Navegación con flechas (↑ ↓ en la lista, ← → entre vecinos, Espacio para sumar a la poda)
+  - [ ] Bajas por mail y cartas enviadas automáticamente (permiso de solo envío), catálogo de borrado, filtraciones
 - [ ] **Fase 4:** demo de identidad verificable ("soy mayor de 18" sin mostrar el DNI)
 - [ ] **Fase 5:** QA documentado y demo pública
 

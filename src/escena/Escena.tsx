@@ -13,7 +13,9 @@ interface Props {
   arbol: Arbol;
   seleccion: string | null;
   mostrarEtiquetas: boolean;
-  onSeleccionar: (id: string | null) => void;
+  onSeleccionar: (id: string | null, agregar?: boolean) => void;
+  /** Empresas en la lista de poda. */
+  bolsa: Set<string>;
   /** Pedidos de cámara que llegan de la interfaz (vistas rápidas, subir y bajar). */
   pedidoCamara: PedidoCamara | null;
   /** Ramas gruesas abiertas y cuántas empresas muestra cada una. */
@@ -32,7 +34,7 @@ function colorDe(n: Nodo): string {
   return COLOR_FAMILIA[n.familia!];
 }
 
-export function Escena({ arbol, seleccion, mostrarEtiquetas, onSeleccionar, pedidoCamara, abiertos, conteo }: Props) {
+export function Escena({ arbol, seleccion, mostrarEtiquetas, onSeleccionar, pedidoCamara, abiertos, conteo, bolsa }: Props) {
   const posiciones = useMemo(() => disponer(arbol), [arbol]);
   const nodos = useMemo(() => new Map(arbol.nodos.map((n) => [n.id, n])), [arbol]);
   const foco = useMemo(() => relacionados(arbol, seleccion), [arbol, seleccion]);
@@ -69,7 +71,7 @@ export function Escena({ arbol, seleccion, mostrarEtiquetas, onSeleccionar, pedi
     desde.nivel === "dato" ? colorDe(desde) : hasta.nivel === "rama" || hasta.nivel === "hoja" ? colorDe(hasta) : COLOR_INTERNET;
 
   return (
-    <Canvas camera={{ position: [19, 6, 19], fov: 55 }} dpr={[1, 2]} onPointerMissed={() => onSeleccionar(null)}>
+    <Canvas camera={{ position: [19, 6, 19], fov: 55 }} dpr={[1, 2]} onPointerMissed={(e) => { if (!e.ctrlKey && !e.metaKey) onSeleccionar(null); }}>
       <color attach="background" args={[COLOR_FONDO]} />
       <fog attach="fog" args={[COLOR_FONDO, 20, 52]} />
       <Stars radius={80} depth={40} count={2500} factor={3} fade speed={0.6} />
@@ -117,6 +119,7 @@ export function Escena({ arbol, seleccion, mostrarEtiquetas, onSeleccionar, pedi
           onSeleccionar={onSeleccionar}
           abierto={abiertos.has(n.id)}
           conteo={conteo.get(n.id)}
+          enBolsa={bolsa.has(n.id)}
         />
       ))}
 

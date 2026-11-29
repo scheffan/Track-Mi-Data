@@ -2,6 +2,7 @@
  * Lista y filtros: la forma práctica de trabajar con muchas empresas.
  * El 3D muestra el panorama; acá se busca, se filtra y se ordena por prioridad.
  */
+import { useEffect, useRef } from "react";
 import type { Relacion } from "../modelo/esquemas";
 import type { EstadoVisual, Nodo } from "../modelo/arbol";
 import { NOMBRE_CATEGORIA, NOMBRE_FAMILIA, ORDEN_FAMILIAS, type Familia } from "../modelo/datos";
@@ -27,14 +28,25 @@ interface Props {
   onFiltros: (f: Filtros) => void;
   onSeleccionar: (id: string) => void;
   onCerrar: () => void;
+  seleccion: string | null;
+  bolsa: Set<string>;
+  onAlternarBolsa: (id: string) => void;
+  onAgregarABolsa: (ids: string[]) => void;
 }
 
 function alternar<T>(lista: T[], valor: T): T[] {
   return lista.includes(valor) ? lista.filter((v) => v !== valor) : [...lista, valor];
 }
 
-export function Explorador({ filtros, coincidencias, total, hojasDe, onFiltros, onSeleccionar, onCerrar }: Props) {
+export function Explorador(props: Props) {
+  const { filtros, coincidencias, total, hojasDe, onFiltros, onSeleccionar, onCerrar, seleccion, bolsa, onAlternarBolsa, onAgregarABolsa } = props;
   const set = (cambio: Partial<Filtros>) => onFiltros({ ...filtros, ...cambio });
+  const lista = useRef<HTMLUListElement>(null);
+
+  // Al moverse con las flechas, la empresa elegida queda siempre a la vista en la lista.
+  useEffect(() => {
+    lista.current?.querySelector(".elegida")?.scrollIntoView({ block: "nearest" });
+  }, [seleccion]);
 
   return (
     <aside className="explorador" aria-label="Lista y filtros">
@@ -97,6 +109,10 @@ export function Explorador({ filtros, coincidencias, total, hojasDe, onFiltros, 
         <input type="checkbox" checked={filtros.soloPrioridadAlta} onChange={(e) => set({ soloPrioridadAlta: e.target.checked })} />
         Solo prioridad alta
       </label>
+      <label className="check">
+        <input type="checkbox" checked={filtros.soloPublicidad} onChange={(e) => set({ soloPublicidad: e.target.checked })} />
+        Solo publicidad (sin cuenta, compras ni procesos laborales)
+      </label>
 
       <div className="resumen-lista">
         <span>
@@ -107,12 +123,26 @@ export function Explorador({ filtros, coincidencias, total, hojasDe, onFiltros, 
         )}
       </div>
 
-      <ul className="lista-empresas">
+      {coincidencias.length > 0 && (
+        <button className="boton chico agregar-todas" onClick={() => onAgregarABolsa(coincidencias.map((r) => r.id))}>
+          ✂ Sumar {hayFiltros(filtros) ? "las" : "todas las"} {coincidencias.length} a la lista de poda
+        </button>
+      )}
+      <p className="tenue atajos">↑ ↓ recorrer · Espacio o Ctrl+clic: sumar a la poda</p>
+
+      <ul className="lista-empresas" ref={lista}>
         {coincidencias.slice(0, MAX_LISTA).map((r) => {
           const nv = nivel(r.prioridad);
           return (
-            <li key={r.id}>
-              <button onClick={() => onSeleccionar(r.id)}>
+            <li key={r.id} className={`${seleccion === r.id ? "elegida" : ""} ${bolsa.has(r.id) ? "en-bolsa" : ""}`}>
+              <input
+                type="checkbox"
+                className="casilla"
+                checked={bolsa.has(r.id)}
+                onChange={() => onAlternarBolsa(r.id)}
+                aria-label={`Sumar ${r.etiqueta} a la lista de poda`}
+              />
+              <button onClick={(e) => (e.ctrlKey || e.metaKey ? onAlternarBolsa(r.id) : onSeleccionar(r.id))}>
                 <span className={`prioridad ${nv}`} title={`Prioridad ${nv} (${r.prioridad} puntos)`}>{nv}</span>
                 <span className="nombre-empresa">
                   {r.etiqueta}

@@ -161,3 +161,48 @@ html, body, #root { margin: 0; height: 100%; overflow: hidden; background: var(-
 @media (max-width: 700px) {
   .explorador { top: auto; left: 0; right: 0; bottom: 0; width: auto; max-height: 60%; }
 }
+
+.poda {
+  position: absolute; top: 90px; right: 24px; width: 380px; max-height: calc(100% - 170px); z-index: 25;
+  overflow-y: auto; padding: 16px 18px; font-size: 13px; line-height: 1.5;
+  background: rgba(4, 8, 18, 0.94); backdrop-filter: blur(8px); border: 1px solid #ffffff;
+  box-shadow: 0 0 24px rgba(255, 255, 255, 0.15);
+}
+.poda h2 { margin: 0 0 10px; font-size: 16px; color: #fff; }
+.poda h3 { margin: 10px 0 4px; }
+.modo-poda { display: flex; width: 100%; }
+.modo-poda button { flex: 1; padding: 9px 8px; }
+.explicacion { margin: 6px 0 10px !important; font-size: 12px; }
+.resumen-metodos details { border-bottom: 1px solid #10262e; padding: 6px 0; }
+.resumen-metodos summary { cursor: pointer; }
+.resumen-metodos ul, .poda .lista-links { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 3px; }
+.resumen-metodos li, .poda .lista-links li { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.acciones-poda { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; align-items: center; }
+.acciones-poda .boton { margin-top: 0; }
+.tarjeta-paso { margin-top: 10px; padding: 12px; border: 1px solid #1d4b57; background: rgba(0, 229, 255, 0.04); }
+.nombre-paso { font-size: 16px !important; color: #fff !important; text-transform: none !important; letter-spacing: 0 !important; margin: 4px 0 8px !important; }
+.tarjeta-paso a.boton { display: inline-block; text-decoration: none; margin-top: 4px; }
+.carta { white-space: pre-wrap; font: inherit; font-size: 12px; max-height: 220px; overflow-y: auto; padding: 10px; background: #071019; border: 1px solid #10262e; }
+.campo { display: grid; gap: 6px; margin: 6px 0 10px; color: var(--tenue); font-size: 12px; }
+.advertencia { color: #ffe14d; }
+.progreso-poda { margin-top: 8px; }
+.pastilla-poda {
+  position: absolute; right: 24px; bottom: 84px; z-index: 25; font: inherit; font-size: 13px; cursor: pointer;
+  padding: 10px 16px; color: var(--fondo); background: #fff; border: 0; box-shadow: 0 0 18px rgba(255, 255, 255, 0.5);
+}
+.lista-empresas li { display: flex; align-items: center; gap: 6px; }
+.lista-empresas li > button { flex: 1; }
+.lista-empresas li.elegida { outline: 1px solid var(--cian); background: rgba(0, 229, 255, 0.08); }
+.lista-empresas li.en-bolsa .nombre-empresa { color: #fff; }
+.casilla { width: 16px; height: 16px; accent-color: #fff; cursor: pointer; flex: none; }
+.agregar-todas { margin: 4px 0 6px; width: 100%; }
+.atajos { font-size: 11px; margin: 4px 0 8px !important; }
+.lista-grupo { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.lista-grupo li { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 8px; }
+.lista-grupo li.en-bolsa .link { color: #fff; }
+.mini.activo { background: #fff; color: var(--fondo); border-color: #fff; }
+
+@media (max-width: 700px) {
+  .poda { top: auto; right: 0; left: 0; bottom: 0; width: auto; max-height: 65%; }
+  .pastilla-poda { bottom: 130px; right: 12px; }
+}
