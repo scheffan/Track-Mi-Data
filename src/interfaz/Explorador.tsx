@@ -5,7 +5,7 @@
 import { useEffect, useRef } from "react";
 import type { Relacion } from "../modelo/esquemas";
 import type { EstadoVisual, Nodo } from "../modelo/arbol";
-import { NOMBRE_CATEGORIA, NOMBRE_FAMILIA, ORDEN_FAMILIAS, type Familia } from "../modelo/datos";
+import { NOMBRE_CATEGORIA, NOMBRE_FAMILIA, ORDEN_CATEGORIAS, ORDEN_FAMILIAS, type Familia } from "../modelo/datos";
 import { nivel } from "../modelo/prioridad";
 import { hayFiltros, SIN_FILTROS, type Filtros } from "../modelo/vista";
 import { COLOR_ESTADO, COLOR_FAMILIA, ETIQUETA_BORRADO, ETIQUETA_ESTADO } from "../escena/colores";
@@ -34,6 +34,8 @@ interface Props {
   onAgregarABolsa: (ids: string[]) => void;
   /** Tu cuenta de Gmail, para buscar ahí lo que no está en el árbol. */
   cuenta: string;
+  /** Categorías que tienen al menos una empresa (para no mostrar filtros vacíos). */
+  categoriasPresentes: Set<string>;
 }
 
 function alternar<T>(lista: T[], valor: T): T[] {
@@ -41,7 +43,7 @@ function alternar<T>(lista: T[], valor: T): T[] {
 }
 
 export function Explorador(props: Props) {
-  const { filtros, coincidencias, total, hojasDe, onFiltros, onSeleccionar, onCerrar, seleccion, bolsa, onAlternarBolsa, onAgregarABolsa, cuenta } = props;
+  const { filtros, coincidencias, total, hojasDe, onFiltros, onSeleccionar, onCerrar, seleccion, bolsa, onAlternarBolsa, onAgregarABolsa, cuenta, categoriasPresentes } = props;
   const set = (cambio: Partial<Filtros>) => onFiltros({ ...filtros, ...cambio });
   const lista = useRef<HTMLUListElement>(null);
 
@@ -79,6 +81,21 @@ export function Explorador(props: Props) {
           </a>
         </p>
       )}
+
+      <h3>Categoría</h3>
+      <div className="chips">
+        {ORDEN_CATEGORIAS.filter((c) => categoriasPresentes.has(c)).map((c) => (
+          <button
+            key={c}
+            className={`chip-filtro ${filtros.categorias?.includes(c) ? "activo" : ""}`}
+            style={{ "--c": c === "salud" ? "#ff8a1f" : "#00e5ff" } as React.CSSProperties}
+            aria-pressed={!!filtros.categorias?.includes(c)}
+            onClick={() => set({ categorias: alternar(filtros.categorias ?? [], c) })}
+          >
+            {NOMBRE_CATEGORIA[c]}
+          </button>
+        ))}
+      </div>
 
       <h3>Estado</h3>
       <div className="chips">

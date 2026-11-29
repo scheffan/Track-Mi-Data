@@ -15,7 +15,7 @@
  * una rama abierta con 100 empresas tiene lugar; las cerradas ocupan poco.
  */
 import { ID_TRONCO_SECO, type Arbol, type Nodo } from "../modelo/arbol";
-import { ORDEN_FAMILIAS } from "../modelo/datos";
+import { ORDEN_CATEGORIAS, ORDEN_FAMILIAS } from "../modelo/datos";
 
 export type Vec3 = [number, number, number];
 
@@ -26,9 +26,6 @@ export const POS_INTERNET: Vec3 = [0, 5, 0];
 export const BASE_SECO: Vec3 = [11, Y_SUELO, -11];
 export const ESCALA_SECO = 0.55;
 
-const ORDEN_CATEGORIAS = [
-  "finanzas", "estado", "servicio", "cuenta_vieja", "red_social", "laboral", "suscripcion", "articulo", "broker", "desconocida",
-];
 const porId = (a: Nodo, b: Nodo) => a.id.localeCompare(b.id);
 const porPrioridad = (a: Nodo, b: Nodo) => b.prioridad - a.prioridad || porId(a, b);
 
@@ -83,7 +80,7 @@ export function disponer(arbol: Arbol): Map<string, Vec3> {
 function copa(pos: Map<string, Vec3>, grupos: Nodo[], ramas: Nodo[], hojas: Nodo[], base: Vec3, e: number): void {
   const [bx, by, bz] = base;
   const ordenados = grupos.sort(
-    (a, b) => ORDEN_CATEGORIAS.indexOf(a.categoria ?? "") - ORDEN_CATEGORIAS.indexOf(b.categoria ?? ""),
+    (a, b) => ORDEN_CATEGORIAS.indexOf(a.categoria!) - ORDEN_CATEGORIAS.indexOf(b.categoria!),
   );
   const ramasDe = new Map(ordenados.map((g) => [g.id, ramas.filter((r) => r.grupo === g.id).sort(porPrioridad)]));
   const peso = (g: Nodo) => 1 + (ramasDe.get(g.id)?.length ?? 0);

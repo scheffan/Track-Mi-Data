@@ -11,6 +11,7 @@ import type { Catalogo } from "../modelo/catalogo";
 import type { Categoria, DatoExpuesto, Entidad, Hallazgo, Relacion } from "../modelo/esquemas";
 import type { EncabezadosMensaje } from "./mbox";
 import { CORREO_PERSONAL, dominioBase, marca, paisDeDominio } from "./dominios";
+import { categoriaPorNombre, categoriaPorPistas, PISTAS_ASUNTO } from "./categorias";
 
 export type TipoMensaje = "bienvenida" | "compra" | "seguridad" | "newsletter" | "laboral" | "otro";
 
@@ -43,6 +44,8 @@ export interface Remitente {
   ultimaSuscripcion?: string | null;
   /** Último mail con asunto de privacidad/datos personales: posible respuesta a una carta de borrado. */
   ultimaPrivacidad?: string | null;
+  /** Pistas de categoría contadas en los asuntos ("tu turno" → salud, "resumen de tarjeta" → finanzas). */
+  pistas?: Partial<Record<Categoria, number>>;
 }
 
 const RE_PRIVACIDAD = /privacidad|privacy|datos personales|personal data|supresi(ó|o)n|eliminaci(ó|o)n de (tus|sus) datos|data (deletion|erasure|request)|derechos arco|habeas data|gdpr|dsar/i;
@@ -104,6 +107,8 @@ export class AgrupadorRemitentes {
     const remitenteLaboral = /careers|jobs|talent|recruit|seleccion|rrhh|hiring/i.test(`${m.de.split("@")[0]} ${m.nombre}`);
     if ((DOMINIOS_LABORALES.includes(base) || remitenteLaboral) && !tipos.includes("laboral")) tipos.push("laboral");
     for (const t of tipos) r.tipos[t] = (r.tipos[t] ?? 0) + 1;
+    r.pistas ??= {};
+    for (const [cat, re] of PISTAS_ASUNTO) if (re.test(m.asunto)) r.pistas[cat] = (r.pistas[cat] ?? 0) + 1;
     if (m.fecha) {
       const esPublicidad = tipos.includes("newsletter") && !tipos.some((t) => t === "compra" || t === "seguridad" || t === "laboral");
       if (esPublicidad && (!r.ultimoPublicidad || m.fecha > r.ultimoPublicidad)) r.ultimoPublicidad = m.fecha;
@@ -172,6 +177,12 @@ export function relacionesDe(r: Remitente): Relacion[] {
 /** Categoría para una empresa que no está en el catálogo, según lo que más te manda. */
 export function categoriaDeducida(r: Remitente): Categoria {
   if (r.tipos.laboral) return "laboral";
+  const porNombre = categoriaPorNombre(r.dominio, r.nombres);
+  if (porNombre) return porNombre;
+  // Árboles escaneados antes de las pistas: se usan los últimos asuntos guardados.
+  const pistas = r.pistas ?? Object.fromEntries(PISTAS_ASUNTO.map(([c, re]) => [c, (r.asuntos ?? []).filter((a) => re.test(a.asunto)).length * 2]));
+  const porAsuntos = categoriaPorPistas(pistas);
+  if (porAsuntos) return porAsuntos;
   const relacionFuerte = r.tipos.bienvenida || r.tipos.compra || r.tipos.seguridad;
   if (!relacionFuerte && r.tipos.newsletter) return "suscripcion";
   return "desconocida";

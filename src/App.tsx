@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { cargarCatalogo, cargarDatasetFicticio } from "./modelo/catalogo";
 import { construirArbol, type EstadoVisual } from "./modelo/arbol";
-import type { DatoExpuesto } from "./modelo/esquemas";
-import { NOMBRE_FAMILIA, ORDEN_FAMILIAS } from "./modelo/datos";
+import type { Categoria, DatoExpuesto } from "./modelo/esquemas";
+import { NOMBRE_CATEGORIA, NOMBRE_FAMILIA, ORDEN_FAMILIAS } from "./modelo/datos";
 import { simularBorrado } from "./modelo/simulacion";
 import { armarMiArbol, borrarMiArbol, cargarMiArbol, guardarMiArbol, type MiArbolGuardado } from "./modelo/miArbol";
 import { escanearGmail, type ProgresoGmail } from "./conexiones/escaneoGmail";
@@ -277,6 +277,13 @@ export default function App() {
     setAviso(c === "confirmo" ? "Listo: borrado confirmado. Las hojas caen." : c === "rechazo" ? "Anotado: rechazó el pedido. Podés denunciarlo." : "Anotado: seguimos esperando.");
   };
 
+  const moverCategoria = (entidadId: string, c: Categoria) => {
+    setMiArbol((m) => (m ? { ...m, categorias: { ...m.categorias, [entidadId]: c } } : m));
+    // La rama gruesa nueva se abre para que la veas en su lugar.
+    setAbiertos((a) => new Set([...(a ?? vista.abiertos), `grupo:${c}`, `seco:${c}`]));
+    setAviso(`Movida a ${NOMBRE_CATEGORIA[c]}. Queda guardado.`);
+  };
+
   const accionesDe = (entidadId: string) => {
     const hs = new Set(datos.hallazgos.filter((h) => h.entidad_id === entidadId).map((h) => h.id));
     return datos.acciones.filter((a) => hs.has(a.hallazgo_id));
@@ -387,6 +394,7 @@ export default function App() {
           onAlternarBolsa={alternarBolsa}
           onAgregarABolsa={agregarABolsa}
           cuenta={modo === "mio" ? miArbol?.email ?? "" : ""}
+          categoriasPresentes={new Set(todasLasRamas.map((r) => r.categoria ?? ""))}
         />
       )}
 
@@ -614,6 +622,7 @@ export default function App() {
           cuenta={modo === "mio" ? miArbol?.email ?? "" : ""}
           conPoda={podaAbierta}
           onClasificar={modo === "mio" ? clasificar : undefined}
+          onMoverCategoria={modo === "mio" ? moverCategoria : undefined}
           nombre={nombre}
           onAgregarABolsa={agregarABolsa}
           acciones={

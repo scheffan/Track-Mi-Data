@@ -3,7 +3,8 @@
  * Con cientos de empresas, mostrar todo a la vez es ilegible: por defecto las ramas gruesas
  * arrancan cerradas y se abren con un clic, o al buscar/filtrar.
  */
-import type { Relacion } from "./esquemas";
+import type { Categoria, Relacion } from "./esquemas";
+import { ORDEN_CATEGORIAS } from "./datos";
 import type { Familia } from "./datos";
 import { nivel } from "./prioridad";
 import { ID_INTERNET, ID_TRONCO_SECO, type Arbol, type EstadoVisual, type Nodo } from "./arbol";
@@ -18,6 +19,8 @@ export interface Filtros {
   soloPublicidad: boolean;
   /** Podadas (ya no te escriben) que todavía tienen tus datos: falta pedir o confirmar el borrado. */
   podadasConDatos?: boolean;
+  /** Solo estas categorías (vacío = todas). */
+  categorias?: Categoria[];
 }
 
 /** Qué árbol se ve: el vivo, el seco (podadas) o los dos. */
@@ -40,7 +43,7 @@ export const LIMITE_ABIERTO_POR_DEFECTO = 35;
 export function hayFiltros(f: Filtros): boolean {
   return (
     f.busqueda.trim() !== "" || f.estados.length > 0 || f.relaciones.length > 0 || f.familias.length > 0 ||
-    f.soloPrioridadAlta || f.soloPublicidad || !!f.podadasConDatos
+    f.soloPrioridadAlta || f.soloPublicidad || !!f.podadasConDatos || !!f.categorias?.length
   );
 }
 
@@ -56,6 +59,7 @@ export function coincide(rama: Nodo, hojas: Nodo[], f: Filtros): boolean {
   if (f.soloPrioridadAlta && nivel(rama.prioridad) !== "alta") return false;
   if (f.soloPublicidad && !esSoloPublicidad(rama)) return false;
   if (f.podadasConDatos && !tieneDatosTodavia(rama)) return false;
+  if (f.categorias?.length && !f.categorias.includes(rama.categoria!)) return false;
   return true;
 }
 
@@ -121,11 +125,7 @@ export function calcularVista(arbol: Arbol, abiertos: Set<string> | null, f: Fil
   };
 }
 
-const ORDEN_GRUPOS = [
-  "grupo:finanzas", "grupo:estado", "grupo:servicio", "grupo:cuenta_vieja", "grupo:red_social", "grupo:laboral",
-  "grupo:suscripcion", "grupo:articulo", "grupo:broker", "grupo:desconocida",
-];
-const ordenGrupo = (id: string) => ORDEN_GRUPOS.indexOf(id.replace(/^seco:/, "grupo:"));
+const ordenGrupo = (id: string) => ORDEN_CATEGORIAS.indexOf(id.replace(/^(seco|grupo):/, "") as Categoria);
 
 /**
  * Nodos "hermanos" del elegido, en el mismo orden en que se dibujan:

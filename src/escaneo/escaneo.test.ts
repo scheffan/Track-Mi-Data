@@ -94,7 +94,7 @@ describe("Clasificador", () => {
     expect(de("spotify.com")!.entidad.id).toBe("spotify");
     const tienda = de("tiendaxyz.com.ar")!;
     expect(tienda.nueva).toBe(true);
-    expect(tienda.entidad.categoria).toBe("desconocida");
+    expect(tienda.entidad.categoria).toBe("compras"); // "tienda" en el dominio
     expect(tienda.entidad.pais).toBe("AR");
   });
 

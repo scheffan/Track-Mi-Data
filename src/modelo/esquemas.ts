@@ -18,6 +18,12 @@ export const Categoria = z.enum([
   "articulo", // noticias, menciones y resultados de búsqueda
   "servicio", // servicios que usás a propósito (raíces)
   "finanzas", // bancos, billeteras, informes crediticios
+  "compras", // tiendas online, supermercados, delivery
+  "salud", // farmacias, prepagas, clínicas: datos sensibles (Ley 25.326, art. 2)
+  "hogar", // internet, telefonía, cable, luz, gas, agua
+  "entretenimiento", // juegos, streaming, música
+  "viajes", // aerolíneas, millas, transporte, alojamiento
+  "educacion", // cursos, universidades, plataformas de aprendizaje
   "estado", // organismos públicos
   "laboral", // procesos de selección, bolsas de trabajo
   "suscripcion", // newsletters y promociones

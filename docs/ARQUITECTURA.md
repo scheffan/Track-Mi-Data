@@ -45,7 +45,7 @@ flowchart LR
 | Carpeta | Qué hace | Archivos clave |
 |---|---|---|
 | `src/modelo/` | Lógica pura, sin red: el contrato de datos, cómo se arma el árbol, filtros, bajas, cartas, verificación. **Acá están los tests.** | `esquemas.ts`, `arbol.ts`, `vista.ts`, `poda.ts`, `correspondencia.ts`, `miArbol.ts`, `respaldo.ts` |
-| `src/escaneo/` | Convierte encabezados de mail en empresas y relaciones. | `clasificador.ts`, `dominios.ts`, `mbox.ts` |
+| `src/escaneo/` | Convierte encabezados de mail en empresas y relaciones, y deduce la categoría (marcas conocidas → palabras del dominio/nombre → pistas en los asuntos). | `clasificador.ts`, `categorias.ts`, `dominios.ts`, `mbox.ts` |
 | `src/conexiones/` | Lo único que habla con afuera: Google y las bajas de un clic. | `google.ts`, `gmail.ts`, `escaneoGmail.ts`, `baja.ts` |
 | `src/escena/` | El 3D. Solo consume el árbol ya armado. | `disposicion.ts` (testeada), `Escena.tsx`, `Nodo3D.tsx`, `Arista3D.tsx`, `Camara.tsx` |
 | `src/interfaz/` | Paneles y botones. El panel de cada empresa tiene sus propios [Desuscribir] y [Pedir borrado]; la lista de poda es para hacerlo en bloque. | `PanelNodo.tsx`, `AccionesEmpresa.tsx`, `Poda.tsx`, `Explorador.tsx` (filtros + búsqueda por nombre o dominio), `Desplegable.tsx`, `botones.ts` |
@@ -104,7 +104,30 @@ flowchart TB
 
 ---
 
-## 4. Ciclo de vida de una empresa
+## 4. Cómo se elige la categoría
+
+```mermaid
+flowchart LR
+  R["Remitente<br/>(dominio, nombre, asuntos)"] --> M{"¿La elegiste vos<br/>con Mover a…?"}
+  M -- sí --> F["Tu categoría"]
+  M -- no --> C{"¿Está en el catálogo?"}
+  C -- sí --> F2["Categoría del catálogo"]
+  C -- no --> L{"¿Proceso laboral?"}
+  L -- sí --> LA["Laboral"]
+  L -- no --> B{"¿Marca conocida?<br/>galicia, farmacity, telecentro…"}
+  B -- sí --> F3["Su categoría"]
+  B -- no --> P{"¿Palabras en dominio o nombre?<br/>banco, farma, games, travel…"}
+  P -- sí --> F4["Esa categoría"]
+  P -- no --> A{"¿2+ asuntos con pistas?<br/>tu turno, resumen de tarjeta…"}
+  A -- sí --> F5["Esa categoría"]
+  A -- no --> O["Suscripciones (solo publicidad)<br/>u Otras cuentas"]
+```
+
+Categorías: Finanzas · Salud ⚠ (datos sensibles, suma prioridad) · Estado · Compras · Servicios del hogar · Viajes y transporte · Juegos y entretenimiento · Educación · Servicios · Cuentas viejas · Redes sociales · Laboral · Suscripciones · Artículos y búsquedas · Data brokers · Otras cuentas.
+
+---
+
+## 5. Ciclo de vida de una empresa
 
 ### Mails (desuscribir)
 
@@ -146,12 +169,12 @@ Colores en el árbol seco: gris = todavía tiene tus datos · amarillo = carta e
 
 ---
 
-## 5. Dónde se guarda cada cosa (sin servidor)
+## 6. Dónde se guarda cada cosa (sin servidor)
 
 ```mermaid
 flowchart LR
   subgraph NAV["Tu navegador"]
-    LS[("localStorage<br/>remitentes · bajas · cartas · decisiones")]
+    LS[("localStorage<br/>remitentes · bajas · cartas<br/>decisiones · categorías elegidas")]
   end
   subgraph TU["Tu Gmail"]
     ENV["Enviados<br/>cartas con [TMD-…]"]
@@ -172,7 +195,7 @@ Si borrás el navegador: las **cartas** se recuperan solas desde tus Enviados en
 
 ---
 
-## 6. Hoja de ruta
+## 7. Hoja de ruta
 
 ```mermaid
 flowchart LR
@@ -187,7 +210,7 @@ flowchart LR
   F3 --> F4["4 · Identidad ⏳"] --> F5["5 · README, GIF,<br/>LinkedIn ⏳"] --> F6["6 · DevSecOps ⏳"] --> F7["7 · Dominio propio y<br/>verificación de Google ⏳"]
 ```
 
-## 7. Cómo verificar que nada se rompió
+## 8. Cómo verificar que nada se rompió
 
 | Comando | Qué revisa |
 |---|---|

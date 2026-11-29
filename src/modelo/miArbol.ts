@@ -3,7 +3,7 @@
  * y lo guarda solo en su navegador.
  */
 import type { Catalogo } from "./catalogo";
-import type { Accion, DatosUsuario } from "./esquemas";
+import type { Accion, Categoria, DatosUsuario, Entidad } from "./esquemas";
 import { proponerHallazgos, type Remitente } from "../escaneo/clasificador";
 import { accionReclamoEnviado, jurisdiccionPara, verificarAcciones } from "./poda";
 import { anotarRespuestas, entidadDeCarta, type CartaEnviada } from "./correspondencia";
@@ -19,6 +19,8 @@ export interface MiArbolGuardado {
   acciones: Accion[];
   /** Cartas de borrado encontradas en tus Enviados (por su código en el asunto) y sus respuestas. */
   cartas?: CartaEnviada[];
+  /** Categorías que elegiste a mano ("Mover a…"). Ganan sobre lo que deduce el escaneo. */
+  categorias?: Record<string, Categoria>;
 }
 
 export const ID_MI_EMAIL = "mi-email";
@@ -44,7 +46,8 @@ export function armarMiArbol(
   const ids = new Set(hallazgos.map((h) => h.id));
   const remitenteDe = new Map(propuestas.map((p) => [p.entidad.id, p.remitente]));
   const remitentePorHallazgo = new Map(propuestas.map((p) => [p.hallazgo.id, p.remitente]));
-  const entidades = [...catalogoBase.entidades, ...nuevas];
+  const elegida = (e: Entidad): Entidad => (guardado.categorias?.[e.id] ? { ...e, categoria: guardado.categorias[e.id] } : e);
+  const entidades = [...catalogoBase.entidades, ...nuevas].map(elegida);
   const cartas = guardado.cartas ?? [];
 
   // Cartas que están en tus Enviados pero no en este navegador (lo borraste o cambiaste de compu): se recuperan.

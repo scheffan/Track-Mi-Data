@@ -321,3 +321,5 @@ html, body, #root { margin: 0; height: 100%; overflow: hidden; background: var(-
 .desplegable .menu .selector-modo { display: flex; }
 .desplegable .menu .selector-modo button { flex: 1; }
 .desplegable .menu .check { font-size: 12px; }
+
+.mover-categoria { font: inherit; font-size: 11px; color: var(--cian); background: #04050b; border: 1px solid var(--cian); padding: 2px 4px; cursor: pointer; }

@@ -11,7 +11,7 @@
  */
 import type { Catalogo } from "./catalogo";
 import type { Accion, Categoria, DatoExpuesto, DatosUsuario, Entidad, Origen, Relacion, TipoAccion } from "./esquemas";
-import { FAMILIA_DE, NOMBRE_CATEGORIA, NOMBRE_DATO, type Familia } from "./datos";
+import { EXTRA_PRIORIDAD_CATEGORIA, FAMILIA_DE, NOMBRE_CATEGORIA, NOMBRE_DATO, type Familia } from "./datos";
 import { puntaje } from "./prioridad";
 import { estadoBaja, estadoBorrado, estaPodada, type EstadoBaja, type EstadoBorrado } from "./poda";
 
@@ -183,7 +183,8 @@ export function construirArbol(
     const estado = estadoVisual(entidad, acciones, datosRama.length, borrados.size);
     const origenes = [...new Set(hallazgos.map((h) => h.origen))];
     const grupo = podada ? idGrupoSeco(entidad.categoria) : idGrupo(entidad.categoria);
-    const prioridad = puntaje(hallazgos, hoy);
+    // Salud (datos sensibles) y finanzas pesan más.
+    const prioridad = puntaje(hallazgos, hoy) + (EXTRA_PRIORIDAD_CATEGORIA[entidad.categoria] ?? 0);
 
     ramas.push({
       ...nodoBase(entidadId, "rama", entidad.nombre),

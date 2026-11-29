@@ -54,6 +54,8 @@ export function unirRespaldo(actual: MiArbolGuardado | null, importado: MiArbolG
     ...masNuevo,
     acciones: [...acciones.values()],
     descartadas: [...new Set([...actual.descartadas, ...importado.descartadas])],
+    categorias: { ...importado.categorias, ...actual.categorias },
+    cartas: masNuevo.cartas ?? actual.cartas ?? importado.cartas,
   };
 }
 

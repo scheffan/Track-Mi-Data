@@ -223,7 +223,7 @@
   {
     "id": "mercadolibre",
     "nombre": "Mercado Libre",
-    "categoria": "cuenta_vieja",
+    "categoria": "compras",
     "dominio": "mercadolibre.com.ar",
     "pais": "AR",
     "contacto_baja": "Configuración de la cuenta",
@@ -247,7 +247,7 @@
   {
     "id": "pedidosya",
     "nombre": "PedidosYa",
-    "categoria": "cuenta_vieja",
+    "categoria": "compras",
     "dominio": "pedidosya.com.ar",
     "pais": "AR",
     "contacto_baja": "Configuración de la cuenta o centro de ayuda",
@@ -271,7 +271,7 @@
   {
     "id": "rappi",
     "nombre": "Rappi",
-    "categoria": "cuenta_vieja",
+    "categoria": "compras",
     "dominio": "rappi.com.ar",
     "pais": "AR",
     "contacto_baja": "Configuración de la cuenta o centro de ayuda",
@@ -295,7 +295,7 @@
   {
     "id": "spotify",
     "nombre": "Spotify",
-    "categoria": "cuenta_vieja",
+    "categoria": "entretenimiento",
     "dominio": "spotify.com",
     "pais": "SE",
     "contacto_baja": "Centro de ayuda (cerrar cuenta)",

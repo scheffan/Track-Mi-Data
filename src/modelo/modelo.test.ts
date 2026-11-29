@@ -14,9 +14,9 @@ describe("Catálogo", () => {
     expect(catalogoReal.entidades).toHaveLength(20);
   });
 
-  it("cubre las categorías pedidas: brokers, redes, cuentas viejas y artículos", () => {
+  it("cubre las categorías pedidas: brokers, redes, compras y artículos", () => {
     const categorias = new Set(catalogoReal.entidades.map((e) => e.categoria));
-    for (const c of ["broker", "red_social", "cuenta_vieja", "articulo"] as const) {
+    for (const c of ["broker", "red_social", "compras", "articulo"] as const) {
       expect(categorias).toContain(c);
     }
   });

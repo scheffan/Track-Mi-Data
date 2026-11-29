@@ -7,9 +7,15 @@ import type { Categoria, DatoExpuesto } from "./esquemas";
 /** Nombre de cada rama gruesa del árbol (una por categoría). */
 export const NOMBRE_CATEGORIA: Record<Categoria, string> = {
   finanzas: "Finanzas",
+  compras: "Compras",
+  salud: "Salud",
+  hogar: "Servicios del hogar",
+  entretenimiento: "Juegos y entretenimiento",
+  viajes: "Viajes y transporte",
+  educacion: "Educación",
   estado: "Estado",
   servicio: "Servicios",
-  cuenta_vieja: "Cuentas y compras",
+  cuenta_vieja: "Cuentas viejas",
   red_social: "Redes sociales",
   laboral: "Laboral",
   suscripcion: "Suscripciones",
@@ -17,6 +23,15 @@ export const NOMBRE_CATEGORIA: Record<Categoria, string> = {
   broker: "Data brokers",
   desconocida: "Otras cuentas",
 };
+
+/** Orden de las ramas gruesas en el árbol y en los filtros. */
+export const ORDEN_CATEGORIAS: Categoria[] = [
+  "finanzas", "salud", "estado", "compras", "hogar", "viajes", "entretenimiento", "educacion",
+  "servicio", "cuenta_vieja", "red_social", "laboral", "suscripcion", "articulo", "broker", "desconocida",
+];
+
+/** Categorías con datos sensibles: suben la prioridad. */
+export const EXTRA_PRIORIDAD_CATEGORIA: Partial<Record<Categoria, number>> = { salud: 8, finanzas: 2 };
 
 export type Familia = "identidad" | "contacto" | "finanzas" | "biometrico" | "actividad" | "credenciales";
 

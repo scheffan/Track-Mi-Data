@@ -1,7 +1,7 @@
 import type { Catalogo } from "../modelo/catalogo";
 import type { Categoria, DatoExpuesto, DatosUsuario, EstadoAccion, TipoAccion } from "../modelo/esquemas";
 import type { Arbol, Nodo } from "../modelo/arbol";
-import { esBiometrico, NOMBRE_DATO, NOMBRE_FAMILIA } from "../modelo/datos";
+import { esBiometrico, NOMBRE_DATO, NOMBRE_FAMILIA, ORDEN_CATEGORIAS } from "../modelo/datos";
 import { nivel } from "../modelo/prioridad";
 import { corta, enlaceGmailRemitente, estadoBorrado, jurisdiccionPara } from "../modelo/poda";
 import { AAIP, enlaceHilo, textoDenuncia, type Clasificacion } from "../modelo/correspondencia";
@@ -18,6 +18,12 @@ const CATEGORIA: Record<Categoria, string> = {
   articulo: "Artículo o resultado de búsqueda",
   servicio: "Servicio",
   finanzas: "Finanzas",
+  compras: "Compras",
+  salud: "Salud (datos sensibles)",
+  hogar: "Servicios del hogar",
+  entretenimiento: "Juegos y entretenimiento",
+  viajes: "Viajes y transporte",
+  educacion: "Educación",
   estado: "Estado",
   laboral: "Laboral",
   suscripcion: "Suscripción",
@@ -75,6 +81,8 @@ interface Props {
   nombre?: string;
   /** Ramas gruesas del árbol seco: sumar a la poda las que todavía tienen tus datos. */
   onAgregarABolsa?: (ids: string[]) => void;
+  /** Mi árbol: mover la empresa a otra categoría (queda guardado y gana sobre lo deducido). */
+  onMoverCategoria?: (entidadId: string, c: Categoria) => void;
   /** Empresas: lo necesario para desuscribir o pedir el borrado directo desde el panel. */
   acciones?: Omit<PropsAcciones, "nodo">;
 }
@@ -202,7 +210,7 @@ function PanelRaiz({ nodo, arbol, catalogo, onSeleccionar }: Props) {
   );
 }
 
-function PanelRama({ nodo, arbol, catalogo, datos, aviso, onBorrar, onSeleccionar, modo, onDescartar, bolsa, onAlternarBolsa, remitente, cuenta, onClasificar, nombre, acciones: accionesDirectas }: Props) {
+function PanelRama({ nodo, arbol, catalogo, datos, aviso, onBorrar, onSeleccionar, modo, onDescartar, bolsa, onAlternarBolsa, remitente, cuenta, onClasificar, nombre, acciones: accionesDirectas, onMoverCategoria }: Props) {
   const hallazgo = datos.hallazgos.find((h) => nodo.hallazgo_ids.includes(h.id));
   const entidad = catalogo.entidades.find((e) => e.id === nodo.entidad_id)!;
   const acciones = datos.acciones.filter((a) => nodo.hallazgo_ids.includes(a.hallazgo_id));
@@ -215,7 +223,22 @@ function PanelRama({ nodo, arbol, catalogo, datos, aviso, onBorrar, onSelecciona
   return (
     <>
       <p className="subtitulo">
-        {CATEGORIA[entidad.categoria]} · {nodo.consentida ? "Rama propia: se los diste vos" : "Rama ajena: llegaron sin que los dieras"}
+        {onMoverCategoria ? (
+          <select
+            className="mover-categoria"
+            value={entidad.categoria}
+            onChange={(e) => onMoverCategoria(entidad.id, e.target.value as Categoria)}
+            aria-label="Mover a otra categoría"
+            title="¿Está mal clasificada? Movela: tu elección queda guardada."
+          >
+            {ORDEN_CATEGORIAS.map((c) => (
+              <option key={c} value={c}>{CATEGORIA[c]}</option>
+            ))}
+          </select>
+        ) : (
+          CATEGORIA[entidad.categoria]
+        )}{" "}
+        · {nodo.consentida ? "Rama propia: se los diste vos" : "Rama ajena: llegaron sin que los dieras"}
       </p>
       <h2>{entidad.nombre}</h2>
       {nodo.podada ? (
