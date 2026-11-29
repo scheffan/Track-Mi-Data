@@ -8,6 +8,7 @@
  * Vos siempre podés corregirla con "Mover a…": tu elección gana.
  */
 import type { Categoria } from "../modelo/esquemas";
+import { contieneMarca } from "./dominios";
 
 /** Marca (primera parte del dominio) → categoría. */
 export const MARCAS: Record<string, Categoria> = {
@@ -97,7 +98,7 @@ export function categoriaPorNombre(dominio: string, nombres: string[]): Categori
   const marca = dominio.split(".")[0].replace(/-/g, "");
   if (MARCAS[marca]) return MARCAS[marca];
   // "sheinnotice", "mailgalicia", "info-farmacity": la marca va al principio o al final.
-  const contenida = MARCAS_LARGAS.find((m) => marca.startsWith(m) || marca.endsWith(m));
+  const contenida = MARCAS_LARGAS.find((m) => contieneMarca(marca, m));
   if (contenida) return MARCAS[contenida];
   const texto = `${dominio} ${nombres.join(" ")}`.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
   return PALABRAS_NOMBRE.find(([, re]) => re.test(texto))?.[0] ?? null;

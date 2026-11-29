@@ -4,7 +4,7 @@
  *  - JustDeleteMe (MIT): enlace directo para borrar la cuenta y qué tan difícil es.
  * Ver src/datos/fuentes/ATRIBUCION.md.
  */
-import { dominioBase, marca } from "../escaneo/dominios";
+import { contieneMarca, dominioBase, marca } from "../escaneo/dominios";
 
 export interface ContactoPrivacidad {
   nombre: string;
@@ -68,7 +68,7 @@ export function armarFuentes(contactos: { empresas: FilaContacto[] }, cuentas: {
 
 /**
  * Busca la empresa por su dominio: exacto → dominio base → marca → marca contenida
- * ("sheinnotice.com" encuentra a SHEIN; "mail.galicia.ar" a Galicia).
+ * ("sheinnotice.com" encuentra a SHEIN), pero solo con afijos conocidos: "arenabreakout" NO es "arena(net)".
  */
 export function buscar<T>(indice: Indice<T>, dominio: string): T | null {
   const d = dominio.toLowerCase();
@@ -79,7 +79,7 @@ export function buscar<T>(indice: Indice<T>, dominio: string): T | null {
     indice.porDominio.get(base) ??
     indice.porMarca.get(m) ??
     (() => {
-      const contenida = indice.marcasLargas.find((x) => m.startsWith(x) || m.endsWith(x));
+      const contenida = indice.marcasLargas.find((x) => contieneMarca(m, x));
       return contenida ? indice.porMarca.get(contenida)! : null;
     })()
   );

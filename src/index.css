@@ -340,3 +340,6 @@ html, body, #root { margin: 0; height: 100%; overflow: hidden; background: var(-
 .dificultad { font-size: 10px; padding: 1px 6px; border: 1px solid currentColor; }
 .dificultad.f { color: #39ff88; } .dificultad.m { color: #ffe14d; } .dificultad.d { color: #ff8a1f; } .dificultad.i { color: #ff5c7a; }
 .borrar-cuenta { overflow-wrap: anywhere; }
+
+.pasos-guia li.hecho { color: #39ff88; text-decoration: line-through; text-decoration-color: rgba(57,255,136,.5); }
+.pasos-guia li.ahora { color: #ffe14d; font-weight: 600; }

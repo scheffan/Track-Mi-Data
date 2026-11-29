@@ -233,7 +233,7 @@ export function Poda(p: Props) {
           <div className="tarjeta-paso">
             <p className="tenue">Baja {fase.indice + 1} de {fase.cola.length} · de a una, para no abrir cientos de pestañas</p>
             <h3 className="nombre-paso">{etiqueta(plan.entidadId)}</h3>
-            <p>{QUE_PASA[plan.metodo].largo} Después volvé acá.</p>
+            <p>{QUE_PASA[plan.metodo].largo} Después volvé y tocá <strong>Listo</strong>: recién ahí pasa al árbol seco.</p>
             {!p.esDemo && plan.destino && plan.metodo === "enlace" && (
               <a className="boton" href={plan.destino} target="_blank" rel="noopener noreferrer">
                 Abrir página de baja ↗
@@ -249,7 +249,8 @@ export function Poda(p: Props) {
                     Abrir mail de baja en Gmail ↗
                   </a>
                   <p className="tenue pie">
-                    Para: {m.para} · <a className="link" href={enlaceBorrador(m.para, asunto, cuerpo)}>usar otro programa de correo</a>
+                    Va a {m.para}: es la dirección que la propia empresa indica para bajas, aunque se llame "noreply". ·{" "}
+                    <a className="link" href={enlaceBorrador(m.para, asunto, cuerpo)}>usar otro programa de correo</a>
                   </p>
                 </>
               );

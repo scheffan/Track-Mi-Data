@@ -33,7 +33,7 @@ export interface PropsAcciones {
   onReclamoRegistrado: (entidadId: string, plantilla: Plantilla) => void;
 }
 
-type Paso = null | "sin_baja" | "baja_enviando" | "baja_manual" | "baja_lista" | "nombre" | "carta" | "carta_lista" | "error";
+type Paso = null | "sin_baja" | "baja_enviando" | "baja_manual" | "baja_abierta" | "baja_lista" | "nombre" | "carta" | "carta_lista" | "error";
 
 export function AccionesEmpresa(p: PropsAcciones) {
   const [paso, setPaso] = useState<Paso>(null);
@@ -59,7 +59,8 @@ export function AccionesEmpresa(p: PropsAcciones) {
 
   const pedirBorrado = () => setPaso(p.nombre.trim() ? "carta" : "nombre");
   // Mientras hay un paso abierto (página, carta, nombre) no se arranca otro; los mensajes finales no bloquean.
-  const ocupado = paso === "baja_enviando" || paso === "baja_manual" || paso === "nombre" || paso === "carta";
+  // Solo se bloquea mientras se envía una baja automática; el resto de los pasos se puede cerrar o reabrir.
+  const ocupado = paso === "baja_enviando";
 
   return (
     <div className="acciones-empresa">
@@ -68,7 +69,13 @@ export function AccionesEmpresa(p: PropsAcciones) {
           className={`boton mini-boton ${baja.aviso ? "aviso" : ""} ${!baja.habilitado && p.plan.metodo === "ninguno" ? "explica" : ""}`}
           disabled={(!baja.habilitado && p.plan.metodo !== "ninguno") || ocupado}
           title={baja.detalle ?? QUE_PASA[p.plan.metodo].largo}
-          onClick={() => (baja.habilitado ? desuscribir() : setPaso(paso === "sin_baja" ? null : "sin_baja"))}
+          onClick={() =>
+            !baja.habilitado
+              ? setPaso(paso === "sin_baja" ? null : "sin_baja")
+              : paso === "baja_manual" || paso === "baja_abierta"
+                ? setPaso(null)
+                : desuscribir()
+          }
         >
           {baja.texto}
         </button>
@@ -85,11 +92,11 @@ export function AccionesEmpresa(p: PropsAcciones) {
           <p>
             <strong>Borrar la cuenta en su sitio</strong> <span className={`dificultad ${p.borrarCuenta.dificultad}`}>{NOMBRE_DIFICULTAD[p.borrarCuenta.dificultad]}</span>
           </p>
-          {p.borrarCuenta.notas && <p className="tenue">{p.borrarCuenta.notas}</p>}
+          {p.borrarCuenta.notas && <p className="tenue">{p.borrarCuenta.notas} <small>(en inglés, de JustDeleteMe)</small></p>}
           {p.borrarCuenta.url && p.borrarCuenta.dificultad !== "i" && (
             <a className="link" href={p.borrarCuenta.url} target="_blank" rel="noopener noreferrer">Ir a la página para borrar la cuenta ↗</a>
           )}
-          <p className="tenue pie">Dato de JustDeleteMe. Cerrar la cuenta no siempre borra todo: si querés constancia, pedí también el borrado.</p>
+          <p className="tenue pie">Para <strong>{p.borrarCuenta.nombre}</strong>, según JustDeleteMe. Si no es esta empresa, avisanos. Cerrar la cuenta no siempre borra todo: para tener constancia, pedí también el borrado.</p>
         </div>
       )}
 
@@ -109,28 +116,43 @@ export function AccionesEmpresa(p: PropsAcciones) {
       )}
       {paso === "error" && <p className="advertencia">No se pudo enviar la baja. Probá desde un mail suyo.</p>}
 
-      {paso === "baja_manual" && (
-        <div className="tarjeta-paso">
-          <p>{QUE_PASA[p.plan.metodo].largo} Después volvé acá.</p>
-          {!p.esDemo && p.plan.destino && p.plan.metodo === "enlace" && (
-            <a className="boton chico" href={p.plan.destino} target="_blank" rel="noopener noreferrer">Abrir página de baja ↗</a>
-          )}
-          {!p.esDemo && p.plan.destino && p.plan.metodo === "mail" && (() => {
-            const m = parsearMailto(p.plan.destino);
-            const asunto = m.asunto || "Unsubscribe";
-            const cuerpo = m.cuerpo || "Por favor, dejen de enviarme correos a esta dirección. / Please unsubscribe me.";
-            return (
-              <a className="boton chico" href={enlaceGmailRedactar({ para: m.para, asunto, cuerpo, cuenta: p.cuenta })} target="_blank" rel="noopener noreferrer">
-                Abrir mail de baja en Gmail ↗
+      {(paso === "baja_manual" || paso === "baja_abierta") && (() => {
+        const mail = p.plan.metodo === "mail" && p.plan.destino ? parsearMailto(p.plan.destino) : null;
+        const enlace =
+          p.esDemo || !p.plan.destino
+            ? null
+            : p.plan.metodo === "enlace"
+              ? p.plan.destino
+              : mail
+                ? enlaceGmailRedactar({ para: mail.para, asunto: mail.asunto || "Unsubscribe", cuerpo: mail.cuerpo || "Por favor, dejen de enviarme correos a esta dirección. / Please unsubscribe me.", cuenta: p.cuenta })
+                : null;
+        return (
+          <div className="tarjeta-paso">
+            <ol className="pasos-guia">
+              <li className={paso === "baja_abierta" ? "hecho" : ""}>
+                {p.plan.metodo === "enlace" ? "Abrí su página de baja y confirmá ahí." : "Abrí el mail de baja en Gmail y envialo."}
+              </li>
+              <li className={paso === "baja_abierta" ? "ahora" : ""}>Volvé y tocá <strong>Listo</strong>: recién ahí la empresa pasa al árbol seco.</li>
+            </ol>
+            {mail && (
+              <p className="tenue pie">
+                Va a <strong>{mail.para}</strong>: es la dirección que la propia empresa indica para bajas, aunque se llame "noreply". La procesa una máquina.
+              </p>
+            )}
+            {enlace && (
+              <a className="boton chico" href={enlace} target="_blank" rel="noopener noreferrer" onClick={() => setPaso("baja_abierta")}>
+                {p.plan.metodo === "enlace" ? "Abrir página de baja ↗" : "Abrir mail de baja en Gmail ↗"}
               </a>
-            );
-          })()}
-          <div className="acciones-poda">
-            <button className="boton chico principal" onClick={() => { p.onBajaRegistrada(id); setPaso("baja_lista"); }}>Listo, me di de baja</button>
-            <button className="boton chico" onClick={() => setPaso(null)}>Cancelar</button>
+            )}
+            <div className="acciones-poda">
+              <button className="boton chico principal" onClick={() => { p.onBajaRegistrada(id); setPaso("baja_lista"); }}>
+                {p.plan.metodo === "enlace" ? "Listo, confirmé la baja" : "Listo, lo envié"}
+              </button>
+              <button className="boton chico" onClick={() => setPaso(null)}>Cancelar</button>
+            </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
 
       {paso === "nombre" && (
         <div className="tarjeta-paso">

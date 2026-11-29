@@ -19,6 +19,10 @@ describe("Bases abiertas", () => {
     expect(["f", "m", "d", "i"]).toContain(spotify?.dificultad);
   });
 
+  it("no confunde marcas que solo empiezan igual (arenabreakout ≠ arena.net)", () => {
+    expect(buscar(f.cuentas, "arenabreakoutinfinite.com")?.url ?? "").not.toMatch(/guildwars|arena\.net/);
+  });
+
   it("no inventa coincidencias con dominios desconocidos", () => {
     expect(buscar(f.contactos, "zzqqxx-inexistente.com.ar")).toBeNull();
   });
