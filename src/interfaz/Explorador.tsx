@@ -32,6 +32,8 @@ interface Props {
   bolsa: Set<string>;
   onAlternarBolsa: (id: string) => void;
   onAgregarABolsa: (ids: string[]) => void;
+  /** Tu cuenta de Gmail, para buscar ahí lo que no está en el árbol. */
+  cuenta: string;
 }
 
 function alternar<T>(lista: T[], valor: T): T[] {
@@ -39,7 +41,7 @@ function alternar<T>(lista: T[], valor: T): T[] {
 }
 
 export function Explorador(props: Props) {
-  const { filtros, coincidencias, total, hojasDe, onFiltros, onSeleccionar, onCerrar, seleccion, bolsa, onAlternarBolsa, onAgregarABolsa } = props;
+  const { filtros, coincidencias, total, hojasDe, onFiltros, onSeleccionar, onCerrar, seleccion, bolsa, onAlternarBolsa, onAgregarABolsa, cuenta } = props;
   const set = (cambio: Partial<Filtros>) => onFiltros({ ...filtros, ...cambio });
   const lista = useRef<HTMLUListElement>(null);
 
@@ -55,11 +57,28 @@ export function Explorador(props: Props) {
       <input
         type="search"
         className="buscador"
-        placeholder="Buscar empresa…"
+        placeholder="Buscar empresa o dominio (ej. mercadolibre)"
         value={filtros.busqueda}
         onChange={(e) => set({ busqueda: e.target.value })}
+        onKeyDown={(e) => {
+          // Enter: ir directo al primer resultado.
+          if (e.key === "Enter" && coincidencias[0]) onSeleccionar(coincidencias[0].id);
+        }}
         aria-label="Buscar empresa"
       />
+      {filtros.busqueda.trim() && coincidencias.length === 0 && (
+        <p className="tenue sin-resultados">
+          No está en tu árbol.{" "}
+          <a
+            className="link"
+            href={`https://mail.google.com/mail/${cuenta ? `?authuser=${encodeURIComponent(cuenta)}` : ""}#search/${encodeURIComponent(filtros.busqueda.trim())}`}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Buscar «{filtros.busqueda.trim()}» en Gmail ↗
+          </a>
+        </p>
+      )}
 
       <h3>Estado</h3>
       <div className="chips">

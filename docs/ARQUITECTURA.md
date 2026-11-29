@@ -16,7 +16,7 @@ Quién usa a quién. Las flechas van del que pide al que responde.
 flowchart LR
   subgraph NAV["Tu navegador (todo pasa acá)"]
     direction LR
-    UI["interfaz/<br/>App · PanelNodo · Poda<br/>Explorador · Buscador"]
+    UI["interfaz/<br/>App · PanelNodo · AccionesEmpresa<br/>Poda · Explorador · Desplegable"]
     ESC["escena/<br/>3D: disposición, nodos,<br/>líneas, cámara"]
     MOD["modelo/<br/>árbol · vista · poda<br/>correspondencia · respaldo"]
     SCAN["escaneo/<br/>clasificador · dominios<br/>lector MBOX"]
@@ -48,8 +48,8 @@ flowchart LR
 | `src/escaneo/` | Convierte encabezados de mail en empresas y relaciones. | `clasificador.ts`, `dominios.ts`, `mbox.ts` |
 | `src/conexiones/` | Lo único que habla con afuera: Google y las bajas de un clic. | `google.ts`, `gmail.ts`, `escaneoGmail.ts`, `baja.ts` |
 | `src/escena/` | El 3D. Solo consume el árbol ya armado. | `disposicion.ts` (testeada), `Escena.tsx`, `Nodo3D.tsx`, `Arista3D.tsx`, `Camara.tsx` |
-| `src/interfaz/` | Paneles y botones. | `PanelNodo.tsx`, `Poda.tsx`, `Explorador.tsx`, `Buscador.tsx` |
-| `src/App.tsx` | Une todo: estado, teclado, escaneo, respaldo. | |
+| `src/interfaz/` | Paneles y botones. El panel de cada empresa tiene sus propios [Desuscribir] y [Pedir borrado]; la lista de poda es para hacerlo en bloque. | `PanelNodo.tsx`, `AccionesEmpresa.tsx`, `Poda.tsx`, `Explorador.tsx` (filtros + búsqueda por nombre o dominio), `Desplegable.tsx`, `botones.ts` |
+| `src/App.tsx` | Une todo: estado, teclado, escaneo, respaldo. Barra de arriba: **Lista y filtros · Ver ▾ (árbol, datos, nombres) · Mi Gmail ▾ (escanear, respaldo, borrar)**. | |
 
 ---
 
@@ -98,8 +98,8 @@ flowchart TB
   T --> V["calcularVista()<br/>filtros · abiertas/cerradas · vivo/podadas/ambos"]
   V --> L["disponer()<br/>posición 3D de cada nodo"]
   L --> E["Escena 3D"]
-  V --> X["Lista y filtros · Buscador"]
-  T --> PN["Panel de cada nodo · Lista de poda"]
+  V --> X["Lista y filtros<br/>(búsqueda por nombre o dominio)"]
+  T --> PN["Panel de cada empresa (acciones directas)<br/>Lista de poda (acciones en bloque)"]
 ```
 
 ---

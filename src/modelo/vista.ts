@@ -48,7 +48,8 @@ const normalizar = (t: string) => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toL
 
 /** ¿La empresa (rama) cumple los filtros? */
 export function coincide(rama: Nodo, hojas: Nodo[], f: Filtros): boolean {
-  if (f.busqueda.trim() && !normalizar(rama.etiqueta).includes(normalizar(f.busqueda.trim()))) return false;
+  const q = normalizar(f.busqueda.trim());
+  if (q && !normalizar(rama.etiqueta).includes(q) && !normalizar(rama.dominio).includes(q)) return false;
   if (f.estados.length && !f.estados.includes(rama.estado)) return false;
   if (f.relaciones.length && !f.relaciones.some((r) => rama.relaciones.includes(r))) return false;
   if (f.familias.length && !hojas.some((h) => !h.cae && f.familias.includes(h.familia!))) return false;

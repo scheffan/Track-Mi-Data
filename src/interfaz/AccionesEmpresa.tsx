@@ -1,0 +1,146 @@
+/**
+ * Acciones directas sobre UNA empresa, desde su panel, sin pasar por la lista de poda:
+ * [Desuscribir] y [Pedir borrado]. Si te desuscribís, la rama pasa al árbol seco igual.
+ */
+import { useState } from "react";
+import type { Nodo } from "../modelo/arbol";
+import type { Plantilla } from "../modelo/esquemas";
+import { enlaceBorrador, enlaceGmailRedactar, parsearMailto, QUE_PASA, type EstadoBorrado, type PlanBaja } from "../modelo/poda";
+import type { CartaGenerada } from "../modelo/plantillas";
+import { enviarBajaUnClic } from "../conexiones/baja";
+import { botonBaja, botonBorrado } from "./botones";
+
+export interface PropsAcciones {
+  nodo: Nodo;
+  plan: PlanBaja;
+  borrado: EstadoBorrado;
+  carta: () => { plantilla: Plantilla; carta: CartaGenerada } | null;
+  destinatario: string | null;
+  retencion: string | null;
+  esDemo: boolean;
+  cuenta: string;
+  nombre: string;
+  onNombre: (n: string) => void;
+  onBajaRegistrada: (entidadId: string) => void;
+  onReclamoRegistrado: (entidadId: string, plantilla: Plantilla) => void;
+}
+
+type Paso = null | "baja_enviando" | "baja_manual" | "baja_lista" | "nombre" | "carta" | "carta_lista" | "error";
+
+export function AccionesEmpresa(p: PropsAcciones) {
+  const [paso, setPaso] = useState<Paso>(null);
+  const [nombre, setNombre] = useState(p.nombre);
+  const [copiado, setCopiado] = useState(false);
+  const id = p.nodo.entidad_id ?? p.nodo.id;
+  const baja = botonBaja(p.nodo, p.plan);
+  const borrado = botonBorrado(p.borrado, p.retencion);
+
+  const desuscribir = async () => {
+    if (p.plan.metodo !== "un_clic") return setPaso("baja_manual");
+    setPaso("baja_enviando");
+    try {
+      if (!p.esDemo && p.plan.destino) await enviarBajaUnClic(p.plan.destino);
+      else await new Promise((r) => setTimeout(r, 250));
+      p.onBajaRegistrada(id);
+      setPaso("baja_lista");
+    } catch {
+      setPaso("error");
+    }
+  };
+
+  const pedirBorrado = () => setPaso(p.nombre.trim() ? "carta" : "nombre");
+  // Mientras hay un paso abierto (página, carta, nombre) no se arranca otro; los mensajes finales no bloquean.
+  const ocupado = paso === "baja_enviando" || paso === "baja_manual" || paso === "nombre" || paso === "carta";
+
+  return (
+    <div className="acciones-empresa">
+      <div className="fila-botones">
+        <button className={`boton mini-boton ${baja.aviso ? "aviso" : ""}`} disabled={!baja.habilitado || ocupado} title={baja.detalle ?? QUE_PASA[p.plan.metodo].largo} onClick={desuscribir}>
+          {baja.texto}
+        </button>
+        <button className={`boton mini-boton ${borrado.aviso ? "aviso" : ""}`} disabled={!borrado.habilitado || ocupado} title={borrado.detalle ?? "Te armamos la carta legal y la enviás desde tu Gmail."} onClick={pedirBorrado}>
+          {borrado.texto}
+        </button>
+      </div>
+      <p className="tenue que-pasa">
+        <span className={`chip-metodo ${p.plan.metodo}`}>{QUE_PASA[p.plan.metodo].corto}</span> {baja.habilitado ? QUE_PASA[p.plan.metodo].largo : baja.detalle}
+      </p>
+
+      {paso === "baja_enviando" && <p className="tenue">Pidiendo la baja…</p>}
+      {paso === "baja_lista" && (
+        <p className="exito">✓ Baja pedida. La rama pasa al árbol seco; en tu próximo escaneo después de 48 h verificamos que no te escriban más.</p>
+      )}
+      {paso === "error" && <p className="advertencia">No se pudo enviar la baja. Probá desde un mail suyo.</p>}
+
+      {paso === "baja_manual" && (
+        <div className="tarjeta-paso">
+          <p>{QUE_PASA[p.plan.metodo].largo} Después volvé acá.</p>
+          {!p.esDemo && p.plan.destino && p.plan.metodo === "enlace" && (
+            <a className="boton chico" href={p.plan.destino} target="_blank" rel="noopener noreferrer">Abrir página de baja ↗</a>
+          )}
+          {!p.esDemo && p.plan.destino && p.plan.metodo === "mail" && (() => {
+            const m = parsearMailto(p.plan.destino);
+            const asunto = m.asunto || "Unsubscribe";
+            const cuerpo = m.cuerpo || "Por favor, dejen de enviarme correos a esta dirección. / Please unsubscribe me.";
+            return (
+              <a className="boton chico" href={enlaceGmailRedactar({ para: m.para, asunto, cuerpo, cuenta: p.cuenta })} target="_blank" rel="noopener noreferrer">
+                Abrir mail de baja en Gmail ↗
+              </a>
+            );
+          })()}
+          <div className="acciones-poda">
+            <button className="boton chico principal" onClick={() => { p.onBajaRegistrada(id); setPaso("baja_lista"); }}>Listo, me di de baja</button>
+            <button className="boton chico" onClick={() => setPaso(null)}>Cancelar</button>
+          </div>
+        </div>
+      )}
+
+      {paso === "nombre" && (
+        <div className="tarjeta-paso">
+          <p>Para la carta necesitamos tu nombre y apellido. Queda guardado solo en este navegador.</p>
+          <input className="buscador" value={nombre} onChange={(e) => setNombre(e.target.value)} placeholder="Nombre Apellido" autoFocus />
+          <div className="acciones-poda">
+            <button className="boton chico principal" disabled={!nombre.trim()} onClick={() => { p.onNombre(nombre.trim()); setPaso("carta"); }}>Seguir</button>
+            <button className="boton chico" onClick={() => setPaso(null)}>Cancelar</button>
+          </div>
+        </div>
+      )}
+
+      {paso === "carta" && (() => {
+        const armada = p.carta();
+        if (!armada) {
+          return (
+            <div className="tarjeta-paso">
+              <p className="advertencia">No hay plantilla de carta para esta empresa.</p>
+              <button className="boton chico" onClick={() => setPaso(null)}>Cerrar</button>
+            </div>
+          );
+        }
+        return (
+          <div className="tarjeta-paso">
+            <p className="tenue">{armada.plantilla.referencias_legales[0]} · plazo: {armada.plantilla.plazo_respuesta_dias} días {armada.plantilla.tipo_plazo}</p>
+            <pre className="carta">{armada.carta.cuerpo}</pre>
+            {!p.destinatario && <p className="advertencia">No tenemos el mail de privacidad de esta empresa: buscalo en su política de privacidad (suele ser privacidad@ o privacy@).</p>}
+            <div className="acciones-poda">
+              <a className="boton chico principal" href={enlaceGmailRedactar({ para: p.destinatario, asunto: armada.carta.asunto, cuerpo: armada.carta.cuerpo, cuenta: p.cuenta })} target="_blank" rel="noopener noreferrer">
+                Abrir borrador en Gmail ↗
+              </a>
+              <button className="boton chico" onClick={() => navigator.clipboard?.writeText(`${armada.carta.asunto}\n\n${armada.carta.cuerpo}`).then(() => setCopiado(true)).catch(() => setCopiado(false))}>
+                {copiado ? "¡Copiada!" : "Copiar carta"}
+              </button>
+              <a className="link" href={enlaceBorrador(p.destinatario, armada.carta.asunto, armada.carta.cuerpo)}>otro programa</a>
+            </div>
+            <div className="acciones-poda">
+              <button className="boton chico principal" onClick={() => { p.onReclamoRegistrado(id, armada.plantilla); setPaso("carta_lista"); }}>Ya la envié</button>
+              <button className="boton chico" onClick={() => setPaso(null)}>Cancelar</button>
+            </div>
+            <p className="tenue pie">Borrador legal pendiente de revisión por un abogado.</p>
+          </div>
+        );
+      })()}
+      {paso === "carta_lista" && (
+        <p className="exito">✓ Pedido de borrado registrado. Tienen el plazo legal para responder; si contestan, lo vemos en tu próximo escaneo.</p>
+      )}
+    </div>
+  );
+}

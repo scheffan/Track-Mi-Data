@@ -7,6 +7,7 @@ import { corta, enlaceGmailRemitente, estadoBorrado, jurisdiccionPara } from "..
 import { AAIP, enlaceHilo, textoDenuncia, type Clasificacion } from "../modelo/correspondencia";
 import type { Entidad, Accion } from "../modelo/esquemas";
 import { useState } from "react";
+import { AccionesEmpresa, type PropsAcciones } from "./AccionesEmpresa";
 import type { Remitente } from "../escaneo/clasificador";
 import { COLOR_APAGADO, COLOR_BORRADO, COLOR_ESTADO, COLOR_FAMILIA, ETIQUETA_BORRADO, ETIQUETA_ESTADO } from "../escena/colores";
 
@@ -74,6 +75,8 @@ interface Props {
   nombre?: string;
   /** Ramas gruesas del árbol seco: sumar a la poda las que todavía tienen tus datos. */
   onAgregarABolsa?: (ids: string[]) => void;
+  /** Empresas: lo necesario para desuscribir o pedir el borrado directo desde el panel. */
+  acciones?: Omit<PropsAcciones, "nodo">;
 }
 
 export function PanelNodo(props: Props) {
@@ -199,7 +202,7 @@ function PanelRaiz({ nodo, arbol, catalogo, onSeleccionar }: Props) {
   );
 }
 
-function PanelRama({ nodo, arbol, catalogo, datos, aviso, onBorrar, onSeleccionar, modo, onDescartar, bolsa, onAlternarBolsa, remitente, cuenta, onClasificar, nombre }: Props) {
+function PanelRama({ nodo, arbol, catalogo, datos, aviso, onBorrar, onSeleccionar, modo, onDescartar, bolsa, onAlternarBolsa, remitente, cuenta, onClasificar, nombre, acciones: accionesDirectas }: Props) {
   const hallazgo = datos.hallazgos.find((h) => nodo.hallazgo_ids.includes(h.id));
   const entidad = catalogo.entidades.find((e) => e.id === nodo.entidad_id)!;
   const acciones = datos.acciones.filter((a) => nodo.hallazgo_ids.includes(a.hallazgo_id));
@@ -227,6 +230,8 @@ function PanelRama({ nodo, arbol, catalogo, datos, aviso, onBorrar, onSelecciona
       <span className={`prioridad ${nivel(nodo.prioridad)}`} title={`${nodo.prioridad} puntos`}>
         prioridad {nivel(nodo.prioridad)}
       </span>
+
+      {accionesDirectas && <AccionesEmpresa key={nodo.id} nodo={nodo} {...accionesDirectas} />}
 
       {nodo.baja.tipo !== "ninguna" && (
         <div className={`historial-baja ${nodo.podada ? "podada" : "aviso"}`}>

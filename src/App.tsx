@@ -17,7 +17,7 @@ import { calcularVista, hermanos, SIN_FILTROS, tieneDatosTodavia, vecino, type F
 import { Poda } from "./interfaz/Poda";
 import { accionBajaEnviada, accionReclamoEnviado, cartaParaEntidad, estadoBorrado, planBaja, type PlanBaja } from "./modelo/poda";
 import { armarRespaldo, descargar, informeCsv, leerRespaldo, unirRespaldo } from "./modelo/respaldo";
-import { Buscador } from "./interfaz/Buscador";
+import { Desplegable } from "./interfaz/Desplegable";
 import { clasificarRespuesta, codigoCarta, type Clasificacion } from "./modelo/correspondencia";
 import type { Accion, Plantilla } from "./modelo/esquemas";
 
@@ -61,7 +61,6 @@ export default function App() {
   const [explorador, setExplorador] = useState(false);
   const [bolsa, setBolsa] = useState<string[]>([]);
   const [podaAbierta, setPodaAbierta] = useState(false);
-  const [menuRespaldo, setMenuRespaldo] = useState(false);
   const [queArbol, setQueArbol] = useState<QueArbol>("ambos");
   const archivoRespaldo = useRef<HTMLInputElement>(null);
   const [nombre, setNombre] = useState(() => {
@@ -141,6 +140,10 @@ export default function App() {
   const destinatarioDe = (entidadId: string) => {
     const c = catalogo.entidades.find((e) => e.id === entidadId)?.contacto_baja ?? null;
     return c && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(c) ? c : null;
+  };
+  const retencionDe = (id: string) => {
+    const r = catalogo.entidades.find((e) => e.id === id)?.retencion_legal;
+    return r?.aplica ? (r.motivo ?? "obligación legal") : null;
   };
   const cambiarNombre = (n: string) => {
     setNombre(n);
@@ -283,17 +286,14 @@ export default function App() {
   const exportarRespaldo = () => {
     if (!miArbol) return;
     descargar(`track-mi-data-respaldo-${hoy()}.json`, JSON.stringify(armarRespaldo(miArbol, hoy()), null, 2), "application/json");
-    setMenuRespaldo(false);
   };
   const exportarInforme = () => {
     const filas = todasLasRamas.map((r) => ({ empresa: r.etiqueta, dominio: remitenteDe?.get(r.id)?.dominio ?? "", acciones: accionesDe(r.id) }));
     descargar(`track-mi-data-pedidos-${hoy()}.csv`, informeCsv(filas, miArbol?.email ?? "", hoy()), "text/csv;charset=utf-8");
-    setMenuRespaldo(false);
   };
   const importarRespaldo = async (archivo: File | undefined) => {
     if (!archivo) return;
     const r = leerRespaldo(await archivo.text());
-    setMenuRespaldo(false);
     if (!r.ok) return setEscaneo({ progreso: null, error: r.motivo });
     setMiArbol((m) => unirRespaldo(m, r.arbol));
     setModo("mio");
@@ -386,6 +386,7 @@ export default function App() {
           bolsa={bolsaSet}
           onAlternarBolsa={alternarBolsa}
           onAgregarABolsa={agregarABolsa}
+          cuenta={modo === "mio" ? miArbol?.email ?? "" : ""}
         />
       )}
 
@@ -412,74 +413,94 @@ export default function App() {
         <p className="contador">
           {empresas - podadas} en el árbol{podadas ? ` · ${podadas} podadas (${conDatos} todavía con tus datos)` : ""} · {caidas} de {hojas.length} copias de tus datos borradas
         </p>
-        <Buscador
-          ramas={todasLasRamas}
-          remitenteDe={remitenteDe}
-          cuenta={modo === "mio" ? miArbol?.email ?? "" : ""}
-          onElegir={(id) => elegir(id)}
-        />
       </header>
 
       <div className="controles">
-        {miArbol && (
-          <div className="selector-modo" role="group" aria-label="Qué árbol ver">
-            <button className={modo === "demo" ? "activo" : ""} onClick={() => cambiarModo("demo")}>Demo</button>
-            <button className={modo === "mio" ? "activo" : ""} onClick={() => cambiarModo("mio")}>Mi árbol</button>
-          </div>
-        )}
-        <button
-          className="boton chico principal"
-          onClick={conectarGmail}
-          disabled={!gmailAqui || !!(escaneo && !escaneo.error && !escaneo.resumen)}
-          title={gmailAqui ? "Lee solo encabezados de las pestañas de empresas. El permiso se revoca al terminar." : "Disponible en la versión publicada del sitio"}
-        >
-          {miArbol ? "Volver a escanear Gmail" : "Armar mi árbol con Gmail"}
-        </button>
-        {podadas > 0 && (
-          <div className="selector-modo" role="group" aria-label="Qué árbol ver">
-            {(["vivo", "podadas", "ambos"] as const).map((q) => (
-              <button
-                key={q}
-                className={queArbol === q ? "activo" : ""}
-                onClick={() => {
-                  setQueArbol(q);
-                  if (q === "podadas") irA(VISTAS.find((v) => v.nombre === "Podadas")!);
-                  if (q === "vivo") irA(VISTAS.find((v) => v.nombre === "Copa")!);
-                }}
-              >
-                {q === "vivo" ? "Árbol vivo" : q === "podadas" ? "Podadas" : "Ambos"}
-              </button>
-            ))}
-          </div>
-        )}
         <button className={`boton chico ${explorador ? "activo" : ""}`} onClick={() => setExplorador((v) => !v)}>
           Lista y filtros{vista.coincidencias.length !== empresas ? ` (${vista.coincidencias.length})` : ""}
         </button>
-        <button className="boton chico" onClick={() => setMostrarEtiquetas((v) => !v)}>
-          {mostrarEtiquetas ? "Ocultar nombres" : "Mostrar nombres"}
-        </button>
-        <div className="menu-respaldo">
-          <button className={`boton chico ${menuRespaldo ? "activo" : ""}`} onClick={() => setMenuRespaldo((v) => !v)} aria-expanded={menuRespaldo}>
-            Respaldo ▾
-          </button>
-          {menuRespaldo && (
-            <div className="menu">
-              <p className="tenue">Tu árbol vive solo en este navegador. Recargar no lo borra, pero limpiar el navegador o cambiar de computadora sí.</p>
-              <button className="boton chico" onClick={exportarInforme} disabled={modo !== "mio"}>Descargar informe de pedidos (.csv)</button>
-              <small className="tenue">Planilla con cada baja y pedido de borrado, fechas y plazos. Sirve como constancia para reclamar.</small>
-              <button className="boton chico" onClick={exportarRespaldo} disabled={!miArbol}>Descargar respaldo (.json)</button>
-              <small className="tenue">Todo tu árbol, para recuperarlo en otro navegador. Guardalo en un lugar privado: tiene tus remitentes.</small>
-              <button className="boton chico" onClick={() => archivoRespaldo.current?.click()}>Importar respaldo…</button>
-              <small className="tenue">Se suma a lo que ya tenés: no se pierde ningún pedido.</small>
-              <input ref={archivoRespaldo} type="file" accept="application/json,.json" hidden onChange={(e) => { importarRespaldo(e.target.files?.[0]); e.target.value = ""; }} />
-            </div>
+
+        <Desplegable etiqueta="Ver">
+          {(cerrar) => (
+            <>
+              {podadas > 0 && (
+                <>
+                  <p className="titulo-menu">Árbol</p>
+                  <div className="selector-modo" role="group" aria-label="Qué árbol ver">
+                    {(["vivo", "podadas", "ambos"] as const).map((q) => (
+                      <button
+                        key={q}
+                        className={queArbol === q ? "activo" : ""}
+                        onClick={() => {
+                          setQueArbol(q);
+                          if (q === "podadas") irA(VISTAS.find((v) => v.nombre === "Podadas")!);
+                          if (q === "vivo") irA(VISTAS.find((v) => v.nombre === "Copa")!);
+                        }}
+                      >
+                        {q === "vivo" ? "Vivo" : q === "podadas" ? "Podadas" : "Ambos"}
+                      </button>
+                    ))}
+                  </div>
+                </>
+              )}
+              {miArbol && (
+                <>
+                  <p className="titulo-menu">Datos</p>
+                  <div className="selector-modo" role="group" aria-label="Qué datos ver">
+                    <button className={modo === "demo" ? "activo" : ""} onClick={() => { cambiarModo("demo"); cerrar(); }}>Demo</button>
+                    <button className={modo === "mio" ? "activo" : ""} onClick={() => { cambiarModo("mio"); cerrar(); }}>Mi árbol</button>
+                  </div>
+                </>
+              )}
+              <label className="check">
+                <input type="checkbox" checked={mostrarEtiquetas} onChange={() => setMostrarEtiquetas((v) => !v)} />
+                Mostrar nombres en el árbol
+              </label>
+              {modo === "demo" && (
+                <button className="boton chico" onClick={() => { setDatosDemo(datosDemo); seleccionar(null); cerrar(); }}>Reiniciar demo</button>
+              )}
+            </>
           )}
-        </div>
-        {modo === "demo" ? (
-          <button className="boton chico" onClick={() => { setDatosDemo(datosDemo); seleccionar(null); }}>Reiniciar demo</button>
+        </Desplegable>
+
+        {miArbol ? (
+          <Desplegable etiqueta="Mi Gmail">
+            {(cerrar) => (
+              <>
+                <p className="tenue">{miArbol.email} · escaneado el {miArbol.fecha.split("-").reverse().join("/")}</p>
+                <button
+                  className="boton chico principal"
+                  onClick={() => { cerrar(); conectarGmail(); }}
+                  disabled={!gmailAqui || !!(escaneo && !escaneo.error && !escaneo.resumen)}
+                  title={gmailAqui ? "Lee solo encabezados. El permiso se revoca al terminar." : "Disponible en la versión publicada del sitio"}
+                >
+                  Volver a escanear
+                </button>
+                <small className="tenue">Verifica bajas, recupera tus cartas de Enviados y detecta respuestas.</small>
+                <p className="titulo-menu">Respaldo</p>
+                <small className="tenue">Tu árbol vive solo en este navegador: recargar no lo borra, pero limpiar el navegador o cambiar de computadora sí.</small>
+                <button className="boton chico" onClick={() => { exportarInforme(); cerrar(); }} disabled={modo !== "mio"}>Descargar informe de pedidos (.csv)</button>
+                <button className="boton chico" onClick={() => { exportarRespaldo(); cerrar(); }}>Descargar respaldo (.json)</button>
+                <button className="boton chico" onClick={() => archivoRespaldo.current?.click()}>Importar respaldo…</button>
+                <p className="titulo-menu">Privacidad</p>
+                <button className="boton chico peligro" onClick={() => { cerrar(); borrarMisDatos(); }}>Borrar mis datos de este navegador</button>
+              </>
+            )}
+          </Desplegable>
         ) : (
-          <button className="boton chico peligro" onClick={borrarMisDatos}>Borrar mis datos</button>
+          <>
+            <button
+              className="boton chico principal"
+              onClick={conectarGmail}
+              disabled={!gmailAqui || !!(escaneo && !escaneo.error && !escaneo.resumen)}
+              title={gmailAqui ? "Lee solo encabezados de las pestañas de empresas. El permiso se revoca al terminar." : "Disponible en la versión publicada del sitio"}
+            >
+              Armar mi árbol con Gmail
+            </button>
+            <button className="boton chico" onClick={() => archivoRespaldo.current?.click()} title="Recuperar un árbol desde un respaldo .json">Importar respaldo</button>
+          </>
         )}
+        <input ref={archivoRespaldo} type="file" accept="application/json,.json" hidden onChange={(e) => { importarRespaldo(e.target.files?.[0]); e.target.value = ""; }} />
       </div>
 
       {escaneo && (
@@ -553,10 +574,7 @@ export default function App() {
           planDe={planDe}
           cartaDe={cartaDe}
           destinatarioDe={destinatarioDe}
-          retencionDe={(id) => {
-            const r = catalogo.entidades.find((e) => e.id === id)?.retencion_legal;
-            return r?.aplica ? (r.motivo ?? "obligación legal") : null;
-          }}
+          retencionDe={retencionDe}
           esDemo={modo === "demo"}
           cuenta={modo === "mio" ? miArbol?.email ?? "" : ""}
           nombre={nombre}
@@ -598,6 +616,23 @@ export default function App() {
           onClasificar={modo === "mio" ? clasificar : undefined}
           nombre={nombre}
           onAgregarABolsa={agregarABolsa}
+          acciones={
+            nodo.nivel === "rama"
+              ? {
+                  plan: planDe(nodo.id),
+                  borrado: estadoBorrado(accionesDe(nodo.id)),
+                  carta: () => cartaDe(nodo.id),
+                  destinatario: destinatarioDe(nodo.id),
+                  retencion: retencionDe(nodo.id),
+                  esDemo: modo === "demo",
+                  cuenta: modo === "mio" ? miArbol?.email ?? "" : "",
+                  nombre,
+                  onNombre: cambiarNombre,
+                  onBajaRegistrada: bajaRegistrada,
+                  onReclamoRegistrado: reclamoRegistrado,
+                }
+              : undefined
+          }
         />
       )}
     </div>

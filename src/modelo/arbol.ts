@@ -57,6 +57,8 @@ export interface Nodo {
   baja: EstadoBaja;
   /** Ramas: dónde está el pedido de borrado. En el árbol seco define el color. */
   borrado: EstadoBorrado;
+  /** Ramas: dominio de la empresa (para buscar por "mercadolibre.com.ar" aunque se llame distinto). */
+  dominio: string;
 }
 
 export interface Arista {
@@ -144,6 +146,7 @@ function nodoBase(id: string, nivel: NivelNodo, etiqueta: string): Nodo {
     podada: false,
     baja: { tipo: "ninguna" },
     borrado: { tipo: "ninguno" },
+    dominio: "",
   };
 }
 
@@ -198,6 +201,7 @@ export function construirArbol(
       podada,
       baja,
       borrado,
+      dominio: entidad.dominio,
     });
 
     for (const d of datosRama) {

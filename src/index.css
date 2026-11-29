@@ -299,3 +299,25 @@ html, body, #root { margin: 0; height: 100%; overflow: hidden; background: var(-
 .clasificar { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 8px; }
 .clasificar .boton { font-size: 11px; padding: 6px 4px; }
 .denuncia p { font-size: 12px; }
+
+/* Cabecera fija de la lista de poda: el botón minimizar no se pierde al bajar */
+.poda-cabecera { position: sticky; top: -16px; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  margin: -16px -18px 8px; padding: 12px 18px; background: rgba(4, 5, 11, 0.98); border-bottom: 1px solid #1d4b57; }
+.poda-cabecera h2 { margin: 0; }
+.poda-cabecera .minimizar { font: inherit; font-size: 20px; line-height: 1; width: 30px; height: 30px; color: var(--cian); background: transparent;
+  border: 1px solid var(--cian); cursor: pointer; }
+.poda-cabecera .minimizar:hover { background: rgba(0, 229, 255, 0.15); }
+.acciones-empresa { margin: 12px 0; }
+.acciones-empresa .fila-botones .mini-boton { font-size: 12px; padding: 8px 6px; }
+.que-pasa { font-size: 11px; margin: 6px 0 0; }
+
+/* ---------- Barra de arriba con desplegables ---------- */
+.desplegable { position: relative; }
+.desplegable .menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 30; width: 290px; display: grid; gap: 6px; padding: 12px;
+  background: rgba(4, 5, 11, 0.97); border: 1px solid var(--cian); box-shadow: 0 0 16px rgba(0, 229, 255, 0.25); }
+.desplegable .menu p { margin: 0; font-size: 12px; }
+.desplegable .menu small { font-size: 11px; margin-top: -2px; }
+.desplegable .menu .titulo-menu { margin-top: 6px; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--tenue); }
+.desplegable .menu .selector-modo { display: flex; }
+.desplegable .menu .selector-modo button { flex: 1; }
+.desplegable .menu .check { font-size: 12px; }
