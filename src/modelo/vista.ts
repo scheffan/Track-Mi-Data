@@ -83,7 +83,8 @@ export function calcularVista(arbol: Arbol, abiertos: Set<string> | null, f: Fil
   for (const n of arbol.nodos) {
     if (n.nivel === "hoja") hojasDe.set(n.entidad_id!, [...(hojasDe.get(n.entidad_id!) ?? []), n]);
   }
-  const deEsteArbol = (n: Nodo) => que === "ambos" || (que === "podadas") === n.podada;
+  // Al buscar por nombre se busca en los dos árboles (vivo y seco), aunque se esté viendo uno solo.
+  const deEsteArbol = (n: Nodo) => que === "ambos" || !!f.busqueda.trim() || (que === "podadas") === n.podada;
   const ramas = arbol.nodos.filter((n) => n.nivel === "rama");
   const coincidencias = ramas.filter((r) => deEsteArbol(r) && coincide(r, hojasDe.get(r.id) ?? [], f)).sort((a, b) => b.prioridad - a.prioridad);
 

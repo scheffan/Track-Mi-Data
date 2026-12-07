@@ -19,6 +19,8 @@ import { accionBajaEnviada, accionReclamoEnviado, candidatosDestinatario, cartaP
 import { armarRespaldo, descargar, informeCsv, leerRespaldo, unirRespaldo } from "./modelo/respaldo";
 import { Desplegable } from "./interfaz/Desplegable";
 import { buscar, cargarFuentes, type Fuentes } from "./modelo/fuentes";
+import { cambiosEntre, filasSeguimiento, fotografiar, resumir, TEXTO_CAMBIO, type Cambio, type Foto } from "./modelo/seguimiento";
+import { Seguimiento } from "./interfaz/Seguimiento";
 import { clasificarRespuesta, codigoCarta, type Clasificacion } from "./modelo/correspondencia";
 import type { Accion, Plantilla } from "./modelo/esquemas";
 
@@ -63,6 +65,10 @@ export default function App() {
   const [bolsa, setBolsa] = useState<string[]>([]);
   const [podaAbierta, setPodaAbierta] = useState(false);
   const [queArbol, setQueArbol] = useState<QueArbol>("ambos");
+  const [seguimiento, setSeguimiento] = useState(false);
+  /** Foto de los estados antes de escanear, para contar "qué cambió" al terminar. */
+  const fotoAntes = useRef<Foto | null>(null);
+  const [cambios, setCambios] = useState<Cambio[] | null>(null);
   // Bases abiertas (contactos de privacidad y cómo borrar cuentas): se cargan aparte, sin frenar la primera pantalla.
   const [fuentes, setFuentes] = useState<Fuentes | null>(null);
   useEffect(() => {
@@ -91,6 +97,8 @@ export default function App() {
   const todasLasRamas = arbol.nodos.filter((n) => n.nivel === "rama");
   const podadas = todasLasRamas.filter((n) => n.podada).length;
   const conDatos = todasLasRamas.filter(tieneDatosTodavia).length;
+  const filas = filasSeguimiento(todasLasRamas);
+  const faltan = resumir(filas).falta;
   const empresas = todasLasRamas.length;
   const hojasDe = (ramaId: string) => hojas.filter((h) => h.entidad_id === ramaId);
 
@@ -192,6 +200,8 @@ export default function App() {
     if (!id) return;
     const n = arbol.nodos.find((x) => x.id === id);
     if (!n) return;
+    // Si está en el árbol que no se está viendo (vivo/seco), se muestran los dos.
+    if (queArbol !== "ambos" && n.podada !== (queArbol === "podadas") && n.nivel !== "nucleo" && n.nivel !== "dato") setQueArbol("ambos");
     if (n.nivel === "grupo") alternarGrupo(id);
     else if ((n.nivel === "rama" || n.nivel === "hoja") && n.grupo && !vista.abiertos.has(n.grupo)) {
       setAbiertos(new Set([...vista.abiertos, n.grupo]));
@@ -250,7 +260,8 @@ export default function App() {
         }
         break;
       case "Escape":
-        if (podaAbierta) setPodaAbierta(false);
+        if (seguimiento) setSeguimiento(false);
+        else if (podaAbierta) setPodaAbierta(false);
         else seleccionar(null);
         break;
     }
@@ -329,8 +340,18 @@ export default function App() {
     seleccionar(null);
   };
 
+  // Cuando termina un escaneo, el árbol se recalcula: ahí se compara con la foto de antes.
+  useEffect(() => {
+    if (!fotoAntes.current || escaneo?.progreso) return;
+    if (escaneo && !escaneo.resumen && !escaneo.error) return;
+    setCambios(cambiosEntre(fotoAntes.current, todasLasRamas));
+    fotoAntes.current = null;
+  }, [arbol, escaneo, todasLasRamas]);
+
   const conectarGmail = async () => {
     cancelar.current = false;
+    fotoAntes.current = fotografiar(todasLasRamas);
+    setCambios(null);
     setEscaneo({ progreso: null, error: null });
     seleccionar(null);
     const base: Omit<MiArbolGuardado, "email" | "remitentes"> = {
@@ -419,6 +440,7 @@ export default function App() {
           <button key={v.nombre} className="nav-vista" onClick={() => irA(v)}>{v.nombre}</button>
         ))}
         <button className="nav-flecha" onClick={() => mover(-PASO_VERTICAL)} aria-label="Bajar">▼</button>
+        <button className="nav-vista cerrar-ramas" onClick={() => setAbiertos(new Set())} title="Cierra todas las ramas gruesas que abriste">Cerrar ramas</button>
         <p className="ayuda">
           Arrastrar: girar · Rueda: zoom hacia el cursor · Clic derecho o dos dedos: desplazar · ↑ ↓: subir y bajar
         </p>
@@ -442,6 +464,12 @@ export default function App() {
         <button className={`boton chico ${explorador ? "activo" : ""}`} onClick={() => setExplorador((v) => !v)}>
           Lista y filtros{vista.coincidencias.length !== empresas ? ` (${vista.coincidencias.length})` : ""}
         </button>
+
+        {filas.length > 0 && (
+          <button className={`boton chico ${seguimiento ? "activo" : ""} ${faltan ? "con-aviso" : ""}`} onClick={() => setSeguimiento((v) => !v)} title="Qué pediste y en qué quedó">
+            Seguimiento{faltan ? ` · ${faltan} por hacer` : ""}
+          </button>
+        )}
 
         <Desplegable etiqueta="Ver">
           {(cerrar) => (
@@ -475,6 +503,7 @@ export default function App() {
                   </div>
                 </>
               )}
+              <button className="boton chico" onClick={() => { setAbiertos(new Set()); cerrar(); }}>Cerrar todas las ramas gruesas</button>
               <label className="check">
                 <input type="checkbox" checked={mostrarEtiquetas} onChange={() => setMostrarEtiquetas((v) => !v)} />
                 Mostrar nombres en el árbol
@@ -525,6 +554,38 @@ export default function App() {
         )}
         <input ref={archivoRespaldo} type="file" accept="application/json,.json" hidden onChange={(e) => { importarRespaldo(e.target.files?.[0]); e.target.value = ""; }} />
       </div>
+
+      {seguimiento && (
+        <Seguimiento
+          filas={filas}
+          onIr={(id) => { setSeguimiento(false); elegir(id); }}
+          onCerrar={() => setSeguimiento(false)}
+          onDescargar={modo === "mio" ? exportarInforme : undefined}
+        />
+      )}
+
+      {cambios && !escaneo && (
+        <div className="escaneo que-cambio" role="status">
+          <button className="cerrar" onClick={() => setCambios(null)} aria-label="Cerrar">×</button>
+          <p><strong>Escaneo terminado: qué cambió desde el anterior</strong></p>
+          {cambios.length === 0 ? (
+            <p className="tenue">Ninguna novedad en tus pedidos: lo que estaba esperando sigue en plazo.</p>
+          ) : (
+            <ul>
+              {cambios.map((c) => (
+                <li key={c.id + c.tipo} className={c.tipo}>
+                  <button className="link" onClick={() => elegir(c.id)}>{c.etiqueta}</button> {TEXTO_CAMBIO[c.tipo]}
+                </li>
+              ))}
+            </ul>
+          )}
+          {filas.length > 0 && (
+            <button className="boton chico" onClick={() => { setSeguimiento(true); setCambios(null); }}>
+              Ver el seguimiento completo{faltan ? ` (${faltan} por hacer)` : ""}
+            </button>
+          )}
+        </div>
+      )}
 
       {escaneo && (
         <div className="escaneo" role="status" aria-live="polite">

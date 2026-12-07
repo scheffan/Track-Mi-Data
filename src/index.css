@@ -343,3 +343,33 @@ html, body, #root { margin: 0; height: 100%; overflow: hidden; background: var(-
 
 .pasos-guia li.hecho { color: #39ff88; text-decoration: line-through; text-decoration-color: rgba(57,255,136,.5); }
 .pasos-guia li.ahora { color: #ffe14d; font-weight: 600; }
+/* ---------- Seguimiento ---------- */
+.seguimiento { position: fixed; z-index: 25; top: 90px; left: 50%; transform: translateX(-50%); width: min(980px, 94vw); max-height: calc(100vh - 140px);
+  overflow: auto; padding: 0 18px 16px; background: rgba(4, 5, 11, 0.97); border: 1px solid var(--cian); box-shadow: 0 0 24px rgba(0, 229, 255, 0.25); }
+.seguimiento-cabecera { position: sticky; top: 0; z-index: 2; display: flex; justify-content: space-between; align-items: center; margin: 0 -18px 10px; padding: 12px 18px;
+  background: rgba(4, 5, 11, 0.98); border-bottom: 1px solid #1d4b57; }
+.seguimiento-cabecera h2 { margin: 0; }
+.seguimiento-cabecera .minimizar { font: inherit; font-size: 20px; width: 30px; height: 30px; color: var(--cian); background: transparent; border: 1px solid var(--cian); cursor: pointer; }
+.resumen-seguimiento { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 10px; }
+.resumen-seguimiento > div { padding: 8px 10px; border: 1px solid #1d4b57; }
+.resumen-seguimiento h3 { margin: 0 0 4px; }
+.resumen-seguimiento p { margin: 0 0 4px; font-size: 13px; }
+.seguimiento .ok { color: #39ff88; } .seguimiento .espera { color: #ffe14d; } .seguimiento .mal { color: #ff8a1f; } .seguimiento .ojo { color: #3ad7ff; }
+.filtros-seguimiento { margin-bottom: 8px; }
+.tabla-seguimiento { display: grid; gap: 0; margin-bottom: 10px; font-size: 12px; }
+.tabla-seguimiento .fila { display: grid; grid-template-columns: 1.3fr 1.2fr 1.5fr 1fr; gap: 10px; align-items: center; padding: 7px 4px; border-bottom: 1px solid #12323b; }
+.tabla-seguimiento .encabezado { color: var(--tenue); text-transform: uppercase; letter-spacing: 0.1em; font-size: 10px; position: sticky; top: 55px; background: rgba(4, 5, 11, 0.98); }
+.tabla-seguimiento .link { text-align: left; }
+@media (max-width: 720px) { .resumen-seguimiento { grid-template-columns: 1fr; } .tabla-seguimiento .fila { grid-template-columns: 1fr 1fr; } }
+/* ---------- Qué cambió ---------- */
+.que-cambio { margin-top: 8px; }
+.que-cambio ul { list-style: none; margin: 6px 0; padding: 0; display: grid; gap: 4px; font-size: 13px; }
+.que-cambio li { display: flex; gap: 6px; align-items: baseline; }
+.que-cambio li.verificada, .que-cambio li.confirmado { color: #39ff88; }
+.que-cambio li.volvio, .que-cambio li.vencio { color: #ff8a1f; }
+.que-cambio li.rebote { color: #ff5c7a; }
+.que-cambio li.respondio { color: #3ad7ff; }
+
+.boton.con-aviso { border-color: #ffe14d; color: #ffe14d; }
+.nav-vista.cerrar-ramas { font-size: 11px; color: var(--tenue); }
+.que-cambio .cerrar { position: absolute; top: 6px; right: 8px; }

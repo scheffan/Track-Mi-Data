@@ -45,11 +45,11 @@ flowchart LR
 | Carpeta | Qué hace | Archivos clave |
 |---|---|---|
 | `src/datos/fuentes/` | **Bases abiertas integradas**: contactos de privacidad de ~2.800 empresas ([datenanfragen/data](https://github.com/datenanfragen/data), CC0) y cómo borrar la cuenta en ~2.700 servicios ([JustDeleteMe](https://github.com/jdm-contrib/jdm), MIT). Vienen dentro del sitio y se cargan aparte. | `contactos.json`, `borrar-cuenta.json`, `ATRIBUCION.md`; se regeneran con `scripts/importar-fuentes.mjs` |
-| `src/modelo/` | Lógica pura, sin red: el contrato de datos, cómo se arma el árbol, filtros, bajas, cartas, verificación. **Acá están los tests.** | `esquemas.ts`, `arbol.ts`, `vista.ts`, `poda.ts`, `correspondencia.ts`, `miArbol.ts`, `respaldo.ts` |
+| `src/modelo/` | Lógica pura, sin red: el contrato de datos, cómo se arma el árbol, filtros, bajas, cartas, verificación. **Acá están los tests.** | `esquemas.ts`, `arbol.ts`, `vista.ts`, `poda.ts`, `correspondencia.ts`, `seguimiento.ts`, `miArbol.ts`, `respaldo.ts` |
 | `src/escaneo/` | Convierte encabezados de mail en empresas y relaciones, y deduce la categoría (marcas conocidas → palabras del dominio/nombre → pistas en los asuntos). | `clasificador.ts`, `categorias.ts`, `dominios.ts`, `mbox.ts` |
 | `src/conexiones/` | Lo único que habla con afuera: Google y las bajas de un clic. | `google.ts`, `gmail.ts`, `escaneoGmail.ts`, `baja.ts` |
 | `src/escena/` | El 3D. Solo consume el árbol ya armado. | `disposicion.ts` (testeada), `Escena.tsx`, `Nodo3D.tsx`, `Arista3D.tsx`, `Camara.tsx` |
-| `src/interfaz/` | Paneles y botones. El panel de cada empresa tiene sus propios [Desuscribir] y [Pedir borrado]; la lista de poda es para hacerlo en bloque. | `PanelNodo.tsx`, `AccionesEmpresa.tsx`, `Poda.tsx`, `Explorador.tsx` (filtros + búsqueda por nombre o dominio), `Desplegable.tsx`, `botones.ts` |
+| `src/interfaz/` | Paneles y botones. **Seguimiento**: tabla de todo lo pedido (mails y datos en columnas separadas) con qué falta en cada empresa; al terminar cada escaneo, resumen de **qué cambió**. El panel de cada empresa tiene sus propios [Desuscribir] y [Pedir borrado]; la lista de poda es para hacerlo en bloque. | `PanelNodo.tsx`, `AccionesEmpresa.tsx`, `Poda.tsx`, `Explorador.tsx` (filtros + búsqueda por nombre o dominio, en los dos árboles), `Seguimiento.tsx`, `Desplegable.tsx`, `botones.ts` |
 | `src/App.tsx` | Une todo: estado, teclado, escaneo, respaldo. Barra de arriba: **Lista y filtros · Ver ▾ (árbol, datos, nombres) · Mi Gmail ▾ (escanear, respaldo, borrar)**. | |
 
 ---

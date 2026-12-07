@@ -133,7 +133,7 @@ function PanelGrupo({ nodo, arbol, abierto, onAlternarGrupo, onSeleccionar, bols
     .sort((a, b) => b.prioridad - a.prioridad);
   return (
     <>
-      <p className="subtitulo">{nodo.podada ? "Montón de ramas podadas" : "Rama gruesa"} · {ramas.length} empresas</p>
+      <p className="subtitulo">{nodo.podada ? "Árbol seco" : "Rama gruesa"} · {ramas.length} empresas</p>
       <h2>{nodo.etiqueta}</h2>
       {nodo.podada && (() => {
         const sinPedido = ramas.filter((r) => r.borrado.tipo === "ninguno" || r.borrado.tipo === "vencido" || r.borrado.tipo === "rechazado");
