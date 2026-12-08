@@ -153,8 +153,12 @@ function PanelGrupo({ nodo, arbol, abierto, onAlternarGrupo, onSeleccionar, bols
         );
       })()}
       {onAlternarGrupo && (
-        <button className="boton chico" onClick={() => onAlternarGrupo(nodo.id)}>
-          {abierto ? "Cerrar en el árbol" : "Abrir en el árbol"}
+        <button
+          className="boton chico"
+          onClick={() => onAlternarGrupo(nodo.id)}
+          title={abierto ? "Oculta sus empresas en el árbol 3D (no borra nada)" : "Muestra sus empresas en el árbol 3D"}
+        >
+          {abierto ? `– Minimizar rama (${ramas.length})` : `+ Expandir rama (${ramas.length})`}
         </button>
       )}
       <h3>Empresas, de mayor a menor prioridad</h3>
