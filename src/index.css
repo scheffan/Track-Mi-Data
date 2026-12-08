@@ -373,3 +373,4 @@ html, body, #root { margin: 0; height: 100%; overflow: hidden; background: var(-
 .boton.con-aviso { border-color: #ffe14d; color: #ffe14d; }
 .nav-vista.cerrar-ramas { font-size: 11px; color: var(--tenue); }
 .que-cambio .cerrar { position: absolute; top: 6px; right: 8px; }
+.seguimiento .buscador { width: 100%; box-sizing: border-box; margin-bottom: 8px; }

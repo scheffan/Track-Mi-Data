@@ -64,7 +64,11 @@ export function Seguimiento({ filas, onIr, onCerrar, onDescargar }: {
     return () => document.removeEventListener("keydown", esc);
   }, [onCerrar]);
   const [filtro, setFiltro] = useState<Grupo | "todas">(r.falta ? "falta" : "todas");
-  const visibles = filtro === "todas" ? filas : filas.filter((f) => f.grupo === filtro);
+  const [texto, setTexto] = useState("");
+  const normalizar = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const q = normalizar(texto.trim());
+  // Al buscar se mira en todas, sin importar el filtro elegido.
+  const visibles = q ? filas.filter((f) => normalizar(f.etiqueta).includes(q)) : filtro === "todas" ? filas : filas.filter((f) => f.grupo === filtro);
   const n = (g: Grupo | "todas") => (g === "todas" ? filas.length : filas.filter((f) => f.grupo === g).length);
 
   return (
@@ -95,6 +99,14 @@ export function Seguimiento({ filas, onIr, onCerrar, onDescargar }: {
             </div>
           </div>
 
+          <input
+            className="buscador"
+            value={texto}
+            onChange={(e) => setTexto(e.target.value)}
+            onKeyDown={(e) => e.key === "Enter" && visibles[0] && onIr(visibles[0].id)}
+            placeholder="Buscar empresa (vivo o seco)…"
+            aria-label="Buscar empresa en el seguimiento"
+          />
           <div className="chips filtros-seguimiento">
             {FILTROS.map((f) => (
               <button key={f.id} className={`chip-filtro ${filtro === f.id ? "activo" : ""}`} style={{ "--c": "#00e5ff" } as React.CSSProperties} onClick={() => setFiltro(f.id)}>
