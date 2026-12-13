@@ -3,17 +3,46 @@
  * Primero lo confiable (catálogo, base abierta, direcciones reales); las suposiciones quedan aparte
  * y nunca vienen marcadas: si no hay nada confiable, lo más seguro es buscar su política de privacidad.
  */
-import { enlacePoliticaPrivacidad, type Candidato } from "../modelo/poda";
+import { corta, enlacePoliticaPrivacidad, type Candidato } from "../modelo/poda";
+import type { Entidad } from "../modelo/esquemas";
+
+/** Repo donde se reciben sugerencias para el catálogo (sin datos personales: solo la empresa y su canal). */
+const REPO = "https://github.com/scheffan/Track-Mi-Data";
+
+export function enlaceSugerir(empresa: string, dominio: string, canal: string): string {
+  const titulo = `Catálogo: canal de privacidad de ${empresa}`;
+  const cuerpo = [
+    `**Empresa:** ${empresa}`,
+    `**Dominio:** ${dominio}`,
+    `**Canal para ejercer derechos (mail, formulario, sucursal…):** ${canal || "(completar)"}`,
+    `**Fuente (enlace a su política de privacidad):** (completar)`,
+    `**¿Funcionó?** (llegó / rebotó / no respondió)`,
+    "",
+    "_No incluyas datos tuyos (nombre, DNI, mail personal)._",
+  ].join("\n");
+  return `${REPO}/issues/new?title=${encodeURIComponent(titulo)}&body=${encodeURIComponent(cuerpo)}`;
+}
+
+const TIPO_CANAL: Record<NonNullable<Entidad["canales"]>[number]["tipo"], string> = {
+  mail: "✉ Mail",
+  formulario: "🗒 Formulario",
+  sucursal: "🏦 En persona",
+  telefono: "☎ Teléfono",
+  postal: "📮 Correo postal",
+  app: "💬 Chat / app",
+};
 
 const ORIGEN: Record<Candidato["origen"], string> = {
-  catalogo: "verificado en nuestro catálogo",
+  catalogo: "canal oficial, de su política de privacidad",
   base: "verificado en una base abierta de contactos de privacidad",
   base_sin_verificar: "base abierta de contactos (sin verificar)",
   remitente: "te escribe desde acá",
   habitual: "suposición: puede no existir",
 };
 
-export function ElegirDestinatario({ candidatos, valor, onCambio, dominio, formulario, onPorFormulario }: {
+export function ElegirDestinatario({ candidatos, valor, onCambio, dominio, formulario, onPorFormulario, entidad }: {
+  /** La empresa en el catálogo, si está: canales oficiales y de dónde salen. */
+  entidad?: Entidad;
   candidatos: Candidato[];
   valor: string;
   onCambio: (mail: string) => void;
@@ -35,6 +64,30 @@ export function ElegirDestinatario({ candidatos, valor, onCambio, dominio, formu
   return (
     <fieldset className="elegir-destinatario">
       <legend>¿A quién se la mandamos?</legend>
+
+      {entidad?.canales?.length ? (
+        <div className="canales-oficiales">
+          <p>
+            <strong>Canal oficial</strong> según su política de privacidad
+            {entidad.verificado_el && <> (revisada el {corta(entidad.verificado_el)}/{entidad.verificado_el.slice(0, 4)})</>}
+            {entidad.fuente_url && <> · <a className="link" href={entidad.fuente_url} target="_blank" rel="noopener noreferrer">ver fuente ↗</a></>}
+          </p>
+          <ul>
+            {entidad.canales.map((c) => (
+              <li key={c.tipo + c.valor}>
+                <span className="tipo-canal">{TIPO_CANAL[c.tipo]}</span> {c.valor}
+                {c.nota && <small className="tenue"> · {c.nota}</small>}
+              </li>
+            ))}
+          </ul>
+          {!entidad.canales.some((c) => c.tipo === "mail") && (
+            <>
+              <p className="tenue pie">No acepta el pedido por mail: usá la carta como texto (copiala o imprimila) en ese canal y guardá la constancia.</p>
+              {onPorFormulario && <button className="boton chico" onClick={onPorFormulario}>Ya lo pedí por ese canal</button>}
+            </>
+          )}
+        </div>
+      ) : null}
 
       {formulario && (
         <div className="por-formulario">
@@ -76,6 +129,13 @@ export function ElegirDestinatario({ candidatos, valor, onCambio, dominio, formu
           ¿Dudás? <a className="link" href={enlacePoliticaPrivacidad(dominio)} target="_blank" rel="noopener noreferrer">Revisá su política de privacidad ↗</a>
         </p>
       )}
+      <p className="tenue pie">
+        ¿Encontraste el canal correcto, o este rebotó?{" "}
+        <a className="link" href={enlaceSugerir(entidad?.nombre ?? dominio, dominio, otro ? valor : "")} target="_blank" rel="noopener noreferrer">
+          Sugerilo al catálogo ↗
+        </a>{" "}
+        (abre un aviso en GitHub, sin datos tuyos)
+      </p>
     </fieldset>
   );
 }

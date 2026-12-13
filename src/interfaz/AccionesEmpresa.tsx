@@ -4,7 +4,7 @@
  */
 import { useState } from "react";
 import type { Nodo } from "../modelo/arbol";
-import type { Plantilla } from "../modelo/esquemas";
+import type { Entidad, Plantilla } from "../modelo/esquemas";
 import { destinatarioPropuesto, enlaceBorrador, enlaceGmailRedactar, parsearMailto, QUE_PASA, type Candidato, type EstadoBorrado, type PlanBaja } from "../modelo/poda";
 import { ElegirDestinatario } from "./ElegirDestinatario";
 import { NOMBRE_DIFICULTAD, type BorrarCuenta } from "../modelo/fuentes";
@@ -20,6 +20,8 @@ export interface PropsAcciones {
   /** A quién mandar la carta, del más confiable al menos. */
   candidatos: Candidato[];
   dominio: string;
+  /** La empresa en el catálogo (canales oficiales y fuente). */
+  entidad?: Entidad;
   /** Formulario web de privacidad (base abierta), si la empresa usa uno. */
   formulario?: string;
   /** Cómo borrar la cuenta desde su sitio (JustDeleteMe), si se conoce. */
@@ -185,6 +187,7 @@ export function AccionesEmpresa(p: PropsAcciones) {
               onCambio={setPara}
               dominio={p.dominio}
               formulario={p.formulario}
+              entidad={p.entidad}
               onPorFormulario={() => { p.onReclamoRegistrado(id, armada.plantilla); setPaso("carta_lista"); }}
             />
             <div className="acciones-poda">

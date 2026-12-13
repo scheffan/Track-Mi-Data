@@ -466,5 +466,240 @@
     },
     "fuente": "manual",
     "verificado": false
+  },
+  {
+    "id": "banco-galicia",
+    "nombre": "Banco Galicia",
+    "categoria": "finanzas",
+    "dominio": "galicia.ar",
+    "otros_dominios": [
+      "bancogalicia.com.ar",
+      "bancogalicia.com"
+    ],
+    "pais": "AR",
+    "contacto_baja": "bancogalicia@bancogalicia.com.ar",
+    "url_borrado": null,
+    "dificultad": "media",
+    "pasos_borrado": [
+      "El banco debe conservar los datos de cuentas y operaciones que exige la normativa (BCRA, prevención de lavado): podés pedir que borren lo que no está obligado a guardar, como los datos para publicidad."
+    ],
+    "canales": [
+      {
+        "tipo": "mail",
+        "valor": "bancogalicia@bancogalicia.com.ar",
+        "nota": "Indicado en su política para ejercer acceso, rectificación y supresión, y para no recibir comunicaciones"
+      }
+    ],
+    "fuente_url": "https://www.galicia.ar/personas/politica-de-privacidad",
+    "verificado_el": "2026-12-13",
+    "jurisdicciones": [
+      "AR_25326"
+    ],
+    "retencion_legal": {
+      "aplica": false
+    },
+    "fuente": "ia_revisada",
+    "verificado": false
+  },
+  {
+    "id": "bbva-argentina",
+    "nombre": "BBVA Argentina",
+    "categoria": "finanzas",
+    "dominio": "bbva.com.ar",
+    "pais": "AR",
+    "contacto_baja": "dpo-arg@bbva.com",
+    "url_borrado": null,
+    "dificultad": "media",
+    "pasos_borrado": [
+      "El banco debe conservar los datos de cuentas y operaciones que exige la normativa (BCRA, prevención de lavado): podés pedir que borren lo que no está obligado a guardar, como los datos para publicidad.",
+      "Piden acreditar identidad con documentación."
+    ],
+    "canales": [
+      {
+        "tipo": "mail",
+        "valor": "dpo-arg@bbva.com",
+        "nota": "Casilla del responsable de protección de datos"
+      },
+      {
+        "tipo": "sucursal",
+        "valor": "Cualquier sucursal"
+      }
+    ],
+    "fuente_url": "https://www.bbva.com.ar/personas/proteccion-de-datos-personales.html",
+    "verificado_el": "2026-12-13",
+    "jurisdicciones": [
+      "AR_25326"
+    ],
+    "retencion_legal": {
+      "aplica": false
+    },
+    "fuente": "ia_revisada",
+    "verificado": false
+  },
+  {
+    "id": "naranja-x",
+    "nombre": "Naranja X",
+    "categoria": "finanzas",
+    "dominio": "naranjax.com",
+    "pais": "AR",
+    "contacto_baja": "contacto@naranjax.com",
+    "url_borrado": null,
+    "dificultad": "media",
+    "pasos_borrado": [
+      "Adjuntá una copia de tu DNI: lo pide su política para acreditar identidad."
+    ],
+    "canales": [
+      {
+        "tipo": "mail",
+        "valor": "contacto@naranjax.com",
+        "nota": "Adjuntando copia del DNI"
+      }
+    ],
+    "fuente_url": "https://naranjax.com/politica-de-privacidad/",
+    "verificado_el": "2026-12-13",
+    "jurisdicciones": [
+      "AR_25326"
+    ],
+    "retencion_legal": {
+      "aplica": false
+    },
+    "fuente": "ia_revisada",
+    "verificado": false
+  },
+  {
+    "id": "banco-provincia",
+    "nombre": "Banco Provincia",
+    "categoria": "finanzas",
+    "dominio": "bancoprovincia.com.ar",
+    "pais": "AR",
+    "contacto_baja": "En persona, en cualquier sucursal",
+    "url_borrado": null,
+    "dificultad": "dificil",
+    "pasos_borrado": [
+      "El banco debe conservar los datos de cuentas y operaciones que exige la normativa (BCRA, prevención de lavado): podés pedir que borren lo que no está obligado a guardar, como los datos para publicidad.",
+      "Su política solo ofrece hacerlo en persona: llevá la carta impresa y pedí que te firmen una copia como recibida."
+    ],
+    "canales": [
+      {
+        "tipo": "sucursal",
+        "valor": "En persona, en cualquier sucursal (gratis)"
+      }
+    ],
+    "fuente_url": "https://www.bancoprovincia.com.ar/web/Politica_de_Privacidad_BPBA",
+    "verificado_el": "2026-12-13",
+    "jurisdicciones": [
+      "AR_25326"
+    ],
+    "retencion_legal": {
+      "aplica": false
+    },
+    "fuente": "ia_revisada",
+    "verificado": false
+  },
+  {
+    "id": "banco-santander",
+    "nombre": "Banco Santander Argentina",
+    "categoria": "finanzas",
+    "dominio": "santander.com.ar",
+    "pais": "AR",
+    "contacto_baja": "Ante el banco: sucursal o canales de atención (no publica un mail)",
+    "url_borrado": null,
+    "dificultad": "dificil",
+    "pasos_borrado": [
+      "El banco debe conservar los datos de cuentas y operaciones que exige la normativa (BCRA, prevención de lavado): podés pedir que borren lo que no está obligado a guardar, como los datos para publicidad.",
+      "Sus condiciones dicen que los derechos se ejercen 'ante el Banco' sin indicar un mail: llevá la carta a una sucursal y pedí copia firmada como recibida."
+    ],
+    "canales": [
+      {
+        "tipo": "sucursal",
+        "valor": "Sucursal o canales de atención del banco",
+        "nota": "No publica un mail específico"
+      }
+    ],
+    "fuente_url": "https://www.santander.com.ar/forms/santander-valores/",
+    "verificado_el": "2026-12-13",
+    "jurisdicciones": [
+      "AR_25326"
+    ],
+    "retencion_legal": {
+      "aplica": false
+    },
+    "fuente": "ia_revisada",
+    "verificado": false
+  },
+  {
+    "id": "farmacity",
+    "nombre": "Farmacity",
+    "categoria": "salud",
+    "dominio": "farmacity.com",
+    "otros_dominios": [
+      "farmacity.com.ar"
+    ],
+    "pais": "AR",
+    "contacto_baja": "Chatbot, 0800 666 4321 o formulario de contacto (no publica un mail)",
+    "url_borrado": null,
+    "dificultad": "media",
+    "pasos_borrado": [
+      "Piden acreditar identidad antes de procesar el pedido.",
+      "Pedí un número de reclamo y guardalo: es tu constancia."
+    ],
+    "canales": [
+      {
+        "tipo": "telefono",
+        "valor": "0800 666 4321",
+        "nota": "Centro de atención al cliente"
+      },
+      {
+        "tipo": "app",
+        "valor": "Chatbot del sitio"
+      },
+      {
+        "tipo": "formulario",
+        "valor": "Formulario de contacto del sitio"
+      }
+    ],
+    "fuente_url": "https://www.farmacity.com/Farmacity/politicas-de-privacidad",
+    "verificado_el": "2026-12-13",
+    "jurisdicciones": [
+      "AR_25326"
+    ],
+    "retencion_legal": {
+      "aplica": false
+    },
+    "fuente": "ia_revisada",
+    "verificado": false
+  },
+  {
+    "id": "telecentro",
+    "nombre": "Telecentro",
+    "categoria": "hogar",
+    "dominio": "telecentro.com.ar",
+    "otros_dominios": [
+      "telecentro.net.ar"
+    ],
+    "pais": "AR",
+    "contacto_baja": "Nota escrita o carta documento a Av. Brigadier Juan Manuel de Rosas 2860, San Justo",
+    "url_borrado": null,
+    "dificultad": "dificil",
+    "pasos_borrado": [
+      "Su contrato indica nota escrita por correo postal o carta documento; también menciona canales electrónicos en su política, que no pudimos leer (la página necesita JavaScript)."
+    ],
+    "canales": [
+      {
+        "tipo": "postal",
+        "valor": "Av. Brigadier Juan Manuel de Rosas 2860, San Justo, Provincia de Buenos Aires",
+        "nota": "Nota escrita por correo postal o carta documento"
+      }
+    ],
+    "fuente_url": "https://telecentro.com.ar/download/Television_digital__Telefonia_y_Banda_Ancha.pdf",
+    "verificado_el": "2026-12-13",
+    "jurisdicciones": [
+      "AR_25326"
+    ],
+    "retencion_legal": {
+      "aplica": false
+    },
+    "fuente": "ia_revisada",
+    "verificado": false
   }
 ]

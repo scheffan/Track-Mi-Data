@@ -659,6 +659,7 @@ export default function App() {
           cartaDe={cartaDe}
           candidatosDe={candidatosDe}
           formularioDe={formularioDe}
+          entidadDe={(id) => catalogo.entidades.find((e) => e.id === id)}
           dominioDe={dominioDe}
           retencionDe={retencionDe}
           esDemo={modo === "demo"}
@@ -711,6 +712,7 @@ export default function App() {
                   carta: () => cartaDe(nodo.id),
                   candidatos: candidatosDe(nodo.id),
                   formulario: formularioDe(nodo.id),
+                  entidad: catalogo.entidades.find((e) => e.id === nodo.id),
                   borrarCuenta: borrarCuentaDe(nodo.id),
                   dominio: dominioDe(nodo.id),
                   retencion: retencionDe(nodo.id),

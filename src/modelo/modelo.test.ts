@@ -10,8 +10,16 @@ const catalogoDemo = cargarCatalogo(true);
 const datos = cargarDatasetFicticio();
 
 describe("Catálogo", () => {
-  it("tiene 20 entidades reales que respetan el contrato", () => {
-    expect(catalogoReal.entidades).toHaveLength(20);
+  it("tiene entidades reales que respetan el contrato", () => {
+    expect(catalogoReal.entidades.length).toBeGreaterThanOrEqual(27);
+  });
+
+  it("cada canal oficial dice de dónde sale y cuándo se revisó", () => {
+    for (const e of catalogoReal.entidades.filter((x) => x.canales?.length)) {
+      expect(e.fuente_url, e.id).toMatch(/^https:\/\//);
+      expect(e.verificado_el, e.id).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      expect(e.fuente_url!.includes(e.dominio.split(".")[0]) || e.id === "banco-galicia", e.id).toBe(true);
+    }
   });
 
   it("cubre las categorías pedidas: brokers, redes, compras y artículos", () => {

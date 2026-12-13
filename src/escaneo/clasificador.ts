@@ -138,7 +138,9 @@ export interface Emparejamiento {
 
 /** Busca la empresa en el catálogo: primero por dominio exacto, después por marca. */
 export function emparejar(dominio: string, catalogo: Catalogo): Emparejamiento | null {
-  const exacta = catalogo.entidades.find((e) => dominioBase(e.dominio) === dominio);
+  const exacta = catalogo.entidades.find(
+    (e) => dominioBase(e.dominio) === dominio || (e.otros_dominios ?? []).some((d) => dominioBase(d) === dominio),
+  );
   if (exacta) return { entidad: exacta, confianza: "alta" };
   const porMarca = catalogo.entidades.find((e) => marca(dominioBase(e.dominio)) === marca(dominio));
   return porMarca ? { entidad: porMarca, confianza: "media" } : null;

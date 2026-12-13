@@ -102,6 +102,21 @@ export const Entidad = z
     fuente: z.enum(["manual", "jdm", "ia_revisada", "detectada"]),
     /** false hasta que una persona verifique URLs y pasos. */
     verificado: z.boolean(),
+    /** Otros dominios desde los que escribe la misma empresa (ej. bancogalicia.com.ar además de galicia.ar). */
+    otros_dominios: z.array(z.string()).optional(),
+    /** Canales oficiales para ejercer los derechos de la Ley 25.326, según su política de privacidad. */
+    canales: z
+      .array(
+        z.object({
+          tipo: z.enum(["mail", "formulario", "sucursal", "telefono", "postal", "app"]),
+          valor: z.string(),
+          nota: z.string().optional(),
+        }),
+      )
+      .optional(),
+    /** Página oficial de donde sale el canal, y cuándo se revisó. */
+    fuente_url: z.url().optional(),
+    verificado_el: z.string().optional(),
   })
   .refine((e) => !e.retencion_legal.aplica || !!e.retencion_legal.motivo, {
     message: "Si hay retención legal, el motivo es obligatorio",

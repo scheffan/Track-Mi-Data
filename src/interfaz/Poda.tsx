@@ -11,7 +11,7 @@
  */
 import { useRef, useState } from "react";
 import type { Nodo } from "../modelo/arbol";
-import type { Plantilla } from "../modelo/esquemas";
+import type { Entidad, Plantilla } from "../modelo/esquemas";
 import {
   destinatarioPropuesto,
   enlaceBorrador,
@@ -37,6 +37,7 @@ interface Props {
   cartaDe: (entidadId: string) => { plantilla: Plantilla; carta: CartaGenerada } | null;
   candidatosDe: (entidadId: string) => Candidato[];
   formularioDe: (entidadId: string) => string | undefined;
+  entidadDe: (entidadId: string) => Entidad | undefined;
   dominioDe: (entidadId: string) => string;
   /** Si la ley obliga a la empresa a guardar los datos, el motivo (no corresponde pedir el borrado). */
   retencionDe: (entidadId: string) => string | null;
@@ -312,6 +313,7 @@ export function Poda(p: Props) {
                   onCambio={(m) => setPara((x) => ({ ...x, [id]: m }))}
                   dominio={p.dominioDe(id)}
                   formulario={p.formularioDe(id)}
+                  entidad={p.entidadDe(id)}
                   onPorFormulario={() => { p.onReclamoRegistrado(id, armada.plantilla); avanzar(true); }}
                 />
                 <div className="acciones-poda">

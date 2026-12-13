@@ -374,3 +374,8 @@ html, body, #root { margin: 0; height: 100%; overflow: hidden; background: var(-
 .nav-vista.cerrar-ramas { font-size: 11px; color: var(--tenue); }
 .que-cambio .cerrar { position: absolute; top: 6px; right: 8px; }
 .seguimiento .buscador { width: 100%; box-sizing: border-box; margin-bottom: 8px; }
+
+.canales-oficiales { padding: 6px 8px; margin-bottom: 6px; border: 1px solid #39ff88; background: rgba(57,255,136,.05); }
+.canales-oficiales p { margin: 0 0 4px; font-size: 12px; }
+.canales-oficiales ul { list-style: none; margin: 0 0 4px; padding: 0; display: grid; gap: 3px; font-size: 12px; }
+.tipo-canal { color: #39ff88; }
