@@ -421,7 +421,7 @@ function AvisoFiltraciones({ filtraciones }: { filtraciones: Filtracion[] }) {
         ))}
       </ul>
       <p className="tenue">
-        No significa seguro que los tuyos estén. Para saberlo, escribí tu mail en{" "}
+        Eso no confirma que los tuyos estén ahí. Para saberlo, escribí tu mail en{" "}
         <a href={URL_HIBP} target="_blank" rel="noreferrer">haveibeenpwned.com ↗</a>: Track-Mi-Data no lo manda a ningún lado.
         Si estabas, cambiá esa contraseña (y donde la repetiste) y pedí el borrado.
       </p>
