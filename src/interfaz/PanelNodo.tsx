@@ -406,9 +406,10 @@ function AvisoFiltraciones({ filtraciones }: { filtraciones: Filtracion[] }) {
   return (
     <div className={`aviso-filtracion ${grave ? "grave" : ""}`}>
       <p>
-        <strong>⚠ {filtraciones.length === 1 ? "Tuvo una filtración conocida" : `Tuvo ${filtraciones.length} filtraciones conocidas`}</strong>
+        <strong>⚠ {filtraciones.length === 1 ? "Hackearon a esta empresa" : `Hackearon a esta empresa ${filtraciones.length} veces`}</strong>
         {grave && " · incluye contraseñas, tarjetas o documentos"}
       </p>
+      <p>Alguien entró a sus sistemas y se publicaron datos de sus usuarios. Si tenías cuenta en esa fecha, los tuyos pueden estar ahí.</p>
       <ul>
         {filtraciones.slice(0, 3).map((f) => (
           <li key={f.id}>
@@ -420,7 +421,7 @@ function AvisoFiltraciones({ filtraciones }: { filtraciones: Filtracion[] }) {
         ))}
       </ul>
       <p className="tenue">
-        Eso no quiere decir que tus datos estén ahí. Para saberlo, escribí tu mail en{" "}
+        No significa seguro que los tuyos estén. Para saberlo, escribí tu mail en{" "}
         <a href={URL_HIBP} target="_blank" rel="noreferrer">haveibeenpwned.com ↗</a>: Track-Mi-Data no lo manda a ningún lado.
         Si estabas, cambiá esa contraseña (y donde la repetiste) y pedí el borrado.
       </p>

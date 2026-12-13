@@ -158,7 +158,7 @@ export function Explorador(props: Props) {
       {filtrada && (
         <label className="check">
           <input type="checkbox" checked={!!filtros.soloFiltradas} onChange={(e) => set({ soloFiltradas: e.target.checked })} />
-          Tuvieron una filtración conocida
+          Fueron hackeadas (se filtraron datos de usuarios)
         </label>
       )}
 
@@ -197,7 +197,7 @@ export function Explorador(props: Props) {
                 <span className={`prioridad ${nv}`} title={`Prioridad ${nv} (${r.prioridad} puntos)`}>{nv}</span>
                 <span className="nombre-empresa">
                   {r.etiqueta}
-                  {filtrada?.(r) && <span className="marca-filtracion" title="Tuvo una filtración conocida (Have I Been Pwned)"> ⚠</span>}
+                  {filtrada?.(r) && <span className="marca-filtracion" title="Hackearon a esta empresa y se publicaron datos de sus usuarios (según Have I Been Pwned)"> ⚠</span>}
                   <small>{r.podada ? `✂ ${r.categoria ? NOMBRE_CATEGORIA[r.categoria] : ""} · ${ETIQUETA_BORRADO[r.borrado.tipo]}` : r.categoria ? NOMBRE_CATEGORIA[r.categoria] : ""}</small>
                 </span>
                 <span className="puntos-datos" aria-label="Datos que tiene">

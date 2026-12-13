@@ -490,16 +490,16 @@ export default function App() {
           </button>
         )}
 
-        <Desplegable etiqueta={hayFiltraciones && filtradasCant ? `⚠ Filtraciones · ${filtradasCant}` : "⚠ Filtraciones"}>
+        <Desplegable etiqueta={hayFiltraciones && filtradasCant ? `⚠ Hackeos · ${filtradasCant}` : "⚠ Hackeos"}>
           {(cerrar) => (
             <div className="menu-filtraciones">
               <p className="tenue">
                 {listaFiltraciones
-                  ? `Lista de Have I Been Pwned del ${listaFiltraciones.bajada.split("-").reverse().join("/")}: ${filtradasCant} de tus empresas tuvieron una filtración conocida.`
-                  : "Cruza tus empresas con la lista pública de filtraciones de Have I Been Pwned. Ellos ven tu IP, pero no tu mail ni tus empresas: el cruce se hace en tu navegador."}
+                  ? `Lista de Have I Been Pwned del ${listaFiltraciones.bajada.split("-").reverse().join("/")}: a ${filtradasCant} de tus empresas las hackearon alguna vez y se publicaron datos de sus usuarios.`
+                  : "¿A cuáles de tus empresas las hackearon y se publicaron datos de sus usuarios? Lo cruzamos con la lista pública de Have I Been Pwned. Ellos ven tu IP, pero no tu mail ni tus empresas: el cruce se hace en tu navegador."}
               </p>
               <button className="boton chico" onClick={buscarFiltraciones} disabled={buscandoFiltraciones}>
-                {buscandoFiltraciones ? "Buscando…" : listaFiltraciones ? "Actualizar la lista" : "Buscar filtraciones conocidas"}
+                {buscandoFiltraciones ? "Buscando…" : listaFiltraciones ? "Actualizar la lista" : "Buscar empresas hackeadas"}
               </button>
               {errorFiltraciones && <p className="error">{errorFiltraciones}</p>}
               {hayFiltraciones && filtradasCant > 0 && (
