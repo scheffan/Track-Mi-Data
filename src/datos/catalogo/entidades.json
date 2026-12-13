@@ -259,7 +259,7 @@
     "categoria": "compras",
     "dominio": "pedidosya.com.ar",
     "pais": "AR",
-    "contacto_baja": "Configuración de la cuenta o centro de ayuda",
+    "contacto_baja": "datospersonales@pedidosya.com",
     "url_borrado": null,
     "dificultad": "media",
     "pasos_borrado": [
@@ -274,8 +274,20 @@
     "retencion_legal": {
       "aplica": false
     },
-    "fuente": "manual",
-    "verificado": false
+    "fuente": "ia_revisada",
+    "verificado": false,
+    "canales": [
+      {
+        "tipo": "mail",
+        "valor": "datospersonales@pedidosya.com"
+      },
+      {
+        "tipo": "app",
+        "valor": "Chat de atención del portal"
+      }
+    ],
+    "fuente_url": "https://www.pedidosya.com.ar/about/privacy_policies",
+    "verificado_el": "2026-12-13"
   },
   {
     "id": "rappi",
@@ -917,6 +929,36 @@
     },
     "fuente": "ia_revisada",
     "verificado": false,
+    "verificado_el": "2026-12-13"
+  },
+  {
+    "id": "aerolineas-argentinas",
+    "nombre": "Aerolíneas Argentinas",
+    "categoria": "viajes",
+    "dominio": "aerolineas.com.ar",
+    "pais": "AR",
+    "contacto_baja": "e-commerce@aerolineas.com.ar",
+    "url_borrado": null,
+    "dificultad": "media",
+    "pasos_borrado": [
+      "El mail figura en la política de privacidad de su sitio para Uruguay (misma empresa, Aerolíneas Argentinas S.A.); en el sitio argentino no lo encontramos. Si rebota, avisanos."
+    ],
+    "canales": [
+      {
+        "tipo": "mail",
+        "valor": "e-commerce@aerolineas.com.ar",
+        "nota": "Indicado en su política para acceso, rectificación, cancelación y oposición"
+      }
+    ],
+    "jurisdicciones": [
+      "AR_25326"
+    ],
+    "retencion_legal": {
+      "aplica": false
+    },
+    "fuente": "ia_revisada",
+    "verificado": false,
+    "fuente_url": "https://ww2.aerolineas.com.ar/es-uy/landingsespeciales/landings/157_terminos-y-condiciones-uy",
     "verificado_el": "2026-12-13"
   }
 ]
