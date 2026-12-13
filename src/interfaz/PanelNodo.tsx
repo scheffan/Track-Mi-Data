@@ -8,6 +8,7 @@ import { AAIP, enlaceHilo, textoDenuncia, type Clasificacion } from "../modelo/c
 import type { Entidad, Accion } from "../modelo/esquemas";
 import { useState } from "react";
 import { AccionesEmpresa, type PropsAcciones } from "./AccionesEmpresa";
+import { enlaceHibp, URL_HIBP, type Filtracion } from "../modelo/filtraciones";
 import type { Remitente } from "../escaneo/clasificador";
 import { COLOR_APAGADO, COLOR_BORRADO, COLOR_ESTADO, COLOR_FAMILIA, ETIQUETA_BORRADO, ETIQUETA_ESTADO } from "../escena/colores";
 
@@ -85,6 +86,8 @@ interface Props {
   onMoverCategoria?: (entidadId: string, c: Categoria) => void;
   /** Empresas: lo necesario para desuscribir o pedir el borrado directo desde el panel. */
   acciones?: Omit<PropsAcciones, "nodo">;
+  /** Filtraciones conocidas de esta empresa (Have I Been Pwned). */
+  filtraciones?: Filtracion[] | null;
 }
 
 export function PanelNodo(props: Props) {
@@ -214,7 +217,7 @@ function PanelRaiz({ nodo, arbol, catalogo, onSeleccionar }: Props) {
   );
 }
 
-function PanelRama({ nodo, arbol, catalogo, datos, aviso, onBorrar, onSeleccionar, modo, onDescartar, bolsa, onAlternarBolsa, remitente, cuenta, onClasificar, nombre, acciones: accionesDirectas, onMoverCategoria }: Props) {
+function PanelRama({ nodo, arbol, catalogo, datos, aviso, onBorrar, onSeleccionar, modo, onDescartar, bolsa, onAlternarBolsa, remitente, cuenta, onClasificar, nombre, acciones: accionesDirectas, onMoverCategoria, filtraciones }: Props) {
   const hallazgo = datos.hallazgos.find((h) => nodo.hallazgo_ids.includes(h.id));
   const entidad = catalogo.entidades.find((e) => e.id === nodo.entidad_id)!;
   const acciones = datos.acciones.filter((a) => nodo.hallazgo_ids.includes(a.hallazgo_id));
@@ -257,6 +260,8 @@ function PanelRama({ nodo, arbol, catalogo, datos, aviso, onBorrar, onSelecciona
       <span className={`prioridad ${nivel(nodo.prioridad)}`} title={`${nodo.prioridad} puntos`}>
         prioridad {nivel(nodo.prioridad)}
       </span>
+
+      {filtraciones?.length ? <AvisoFiltraciones filtraciones={filtraciones} /> : null}
 
       {accionesDirectas && <AccionesEmpresa key={nodo.id} nodo={nodo} {...accionesDirectas} />}
 
@@ -393,6 +398,36 @@ function PanelRama({ nodo, arbol, catalogo, datos, aviso, onBorrar, onSelecciona
 }
 
 /** Línea de tiempo del pedido de borrado: carta, plazo, respuesta, y qué hacer en cada caso. */
+const formatoCuentas = new Intl.NumberFormat("es-AR", { notation: "compact", maximumFractionDigits: 1 });
+
+/** Filtraciones conocidas de la empresa: qué se filtró y cuándo, y cómo revisar si estabas vos. */
+function AvisoFiltraciones({ filtraciones }: { filtraciones: Filtracion[] }) {
+  const grave = filtraciones.some((f) => f.grave);
+  return (
+    <div className={`aviso-filtracion ${grave ? "grave" : ""}`}>
+      <p>
+        <strong>⚠ {filtraciones.length === 1 ? "Tuvo una filtración conocida" : `Tuvo ${filtraciones.length} filtraciones conocidas`}</strong>
+        {grave && " · incluye contraseñas, tarjetas o documentos"}
+      </p>
+      <ul>
+        {filtraciones.slice(0, 3).map((f) => (
+          <li key={f.id}>
+            <a href={enlaceHibp(f.id)} target="_blank" rel="noreferrer">{f.titulo} ↗</a> · {f.fecha.slice(0, 7)} · {formatoCuentas.format(f.cuentas)} cuentas
+            {!f.verificada && " · sin verificar"}
+            <br />
+            <small>Se expusieron: {f.datos.join(", ")}</small>
+          </li>
+        ))}
+      </ul>
+      <p className="tenue">
+        Eso no quiere decir que tus datos estén ahí. Para saberlo, escribí tu mail en{" "}
+        <a href={URL_HIBP} target="_blank" rel="noreferrer">haveibeenpwned.com ↗</a>: Track-Mi-Data no lo manda a ningún lado.
+        Si estabas, cambiá esa contraseña (y donde la repetiste) y pedí el borrado.
+      </p>
+    </div>
+  );
+}
+
 function PedidoBorrado({ entidad, acciones, cuenta, dominio, nombre, onClasificar }: {
   entidad: Entidad;
   acciones: Accion[];

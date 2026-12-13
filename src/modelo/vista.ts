@@ -21,6 +21,8 @@ export interface Filtros {
   podadasConDatos?: boolean;
   /** Solo estas categorías (vacío = todas). */
   categorias?: Categoria[];
+  /** Solo empresas con una filtración conocida (Have I Been Pwned). */
+  soloFiltradas?: boolean;
 }
 
 /** Qué árbol se ve: el vivo, el seco (podadas) o los dos. */
@@ -43,14 +45,14 @@ export const LIMITE_ABIERTO_POR_DEFECTO = 35;
 export function hayFiltros(f: Filtros): boolean {
   return (
     f.busqueda.trim() !== "" || f.estados.length > 0 || f.relaciones.length > 0 || f.familias.length > 0 ||
-    f.soloPrioridadAlta || f.soloPublicidad || !!f.podadasConDatos || !!f.categorias?.length
+    f.soloPrioridadAlta || f.soloPublicidad || !!f.podadasConDatos || !!f.categorias?.length || !!f.soloFiltradas
   );
 }
 
 const normalizar = (t: string) => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
 /** ¿La empresa (rama) cumple los filtros? */
-export function coincide(rama: Nodo, hojas: Nodo[], f: Filtros): boolean {
+export function coincide(rama: Nodo, hojas: Nodo[], f: Filtros, filtrada: (rama: Nodo) => boolean = () => false): boolean {
   const q = normalizar(f.busqueda.trim());
   if (q && !normalizar(rama.etiqueta).includes(q) && !normalizar(rama.dominio).includes(q)) return false;
   if (f.estados.length && !f.estados.includes(rama.estado)) return false;
@@ -60,6 +62,7 @@ export function coincide(rama: Nodo, hojas: Nodo[], f: Filtros): boolean {
   if (f.soloPublicidad && !esSoloPublicidad(rama)) return false;
   if (f.podadasConDatos && !tieneDatosTodavia(rama)) return false;
   if (f.categorias?.length && !f.categorias.includes(rama.categoria!)) return false;
+  if (f.soloFiltradas && !filtrada(rama)) return false;
   return true;
 }
 
@@ -78,7 +81,13 @@ export interface Vista {
  * @param abiertos ramas gruesas que el usuario abrió; null = automático
  *                 (todas abiertas si hay pocas empresas, cerradas si hay muchas).
  */
-export function calcularVista(arbol: Arbol, abiertos: Set<string> | null, f: Filtros, que: QueArbol = "ambos"): Vista {
+export function calcularVista(
+  arbol: Arbol,
+  abiertos: Set<string> | null,
+  f: Filtros,
+  que: QueArbol = "ambos",
+  filtrada?: (rama: Nodo) => boolean,
+): Vista {
   const hojasDe = new Map<string, Nodo[]>();
   for (const n of arbol.nodos) {
     if (n.nivel === "hoja") hojasDe.set(n.entidad_id!, [...(hojasDe.get(n.entidad_id!) ?? []), n]);
@@ -86,7 +95,7 @@ export function calcularVista(arbol: Arbol, abiertos: Set<string> | null, f: Fil
   // Al buscar por nombre se busca en los dos árboles (vivo y seco), aunque se esté viendo uno solo.
   const deEsteArbol = (n: Nodo) => que === "ambos" || !!f.busqueda.trim() || (que === "podadas") === n.podada;
   const ramas = arbol.nodos.filter((n) => n.nivel === "rama");
-  const coincidencias = ramas.filter((r) => deEsteArbol(r) && coincide(r, hojasDe.get(r.id) ?? [], f)).sort((a, b) => b.prioridad - a.prioridad);
+  const coincidencias = ramas.filter((r) => deEsteArbol(r) && coincide(r, hojasDe.get(r.id) ?? [], f, filtrada)).sort((a, b) => b.prioridad - a.prioridad);
 
   const conteo = new Map<string, number>();
   for (const r of coincidencias) conteo.set(r.grupo!, (conteo.get(r.grupo!) ?? 0) + 1);

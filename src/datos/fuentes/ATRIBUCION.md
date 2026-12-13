@@ -16,3 +16,7 @@ node scripts/importar-fuentes.mjs /tmp/dn /tmp/jdm
 Los datos vienen dentro del sitio: la app nunca consulta estas bases por internet, así que buscar una empresa no le avisa a nadie.
 
 Si encontrás un dato mal o falta una empresa, lo ideal es corregirlo en la base de origen (así mejora para todos) y volver a importar.
+
+## Have I Been Pwned (opcional, a pedido)
+
+La lista pública de filtraciones de [Have I Been Pwned](https://haveibeenpwned.com/) (Troy Hunt, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)) **no viene dentro del sitio**: se baja solo cuando tocás «Buscar filtraciones conocidas» en Lista y filtros. HIBP ve tu IP, pero no tu mail ni tus empresas; el cruce con tu árbol se hace en tu navegador y la lista queda guardada ahí. Para saber si tu mail está en una filtración, lo escribís vos en su sitio.

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { cargarCatalogo, cargarDatasetFicticio } from "./modelo/catalogo";
 import { construirArbol, type EstadoVisual } from "./modelo/arbol";
 import type { Categoria, DatoExpuesto } from "./modelo/esquemas";
@@ -18,7 +18,8 @@ import { Poda } from "./interfaz/Poda";
 import { accionBajaEnviada, accionReclamoEnviado, candidatosDestinatario, cartaParaEntidad, estadoBorrado, planBaja, type PlanBaja } from "./modelo/poda";
 import { armarRespaldo, descargar, informeCsv, leerRespaldo, unirRespaldo } from "./modelo/respaldo";
 import { Desplegable } from "./interfaz/Desplegable";
-import { buscar, cargarFuentes, type Fuentes } from "./modelo/fuentes";
+import { buscar, buscarExacto, cargarFuentes, indexarFiltraciones, type Fuentes } from "./modelo/fuentes";
+import { aplicarFiltraciones, bajarFiltraciones, leerFiltracionesGuardadas, type ListaFiltraciones } from "./modelo/filtraciones";
 import { cambiosEntre, filasSeguimiento, fotografiar, resumir, TEXTO_CAMBIO, type Cambio, type Foto } from "./modelo/seguimiento";
 import { Seguimiento } from "./interfaz/Seguimiento";
 import { clasificarRespuesta, codigoCarta, type Clasificacion } from "./modelo/correspondencia";
@@ -89,8 +90,24 @@ export default function App() {
     return { catalogo: catalogoDemo, datos: datosDemoActuales, remitenteDe: null };
   }, [modo, miArbol, datosDemoActuales]);
 
-  const arbol = useMemo(() => construirArbol(catalogo, datos), [catalogo, datos]);
-  const vista = useMemo(() => calcularVista(arbol, abiertos, filtros, queArbol), [arbol, abiertos, filtros, queArbol]);
+  // Filtraciones conocidas (Have I Been Pwned): solo si tocás el botón. Se cruzan acá, por dominio exacto.
+  const [listaFiltraciones, setListaFiltraciones] = useState<ListaFiltraciones | null>(leerFiltracionesGuardadas);
+  const [buscandoFiltraciones, setBuscandoFiltraciones] = useState(false);
+  const [errorFiltraciones, setErrorFiltraciones] = useState<string | null>(null);
+  const indiceFiltraciones = useMemo(() => (listaFiltraciones ? indexarFiltraciones(listaFiltraciones.filas) : null), [listaFiltraciones]);
+  const filtracionesDe = useCallback((dominio: string) => (indiceFiltraciones && dominio ? buscarExacto(indiceFiltraciones, dominio) : null), [indiceFiltraciones]);
+  const hayFiltraciones = !!indiceFiltraciones;
+  const buscarFiltraciones = () => {
+    setBuscandoFiltraciones(true);
+    setErrorFiltraciones(null);
+    bajarFiltraciones(hoy())
+      .then(setListaFiltraciones)
+      .catch((e: Error) => setErrorFiltraciones(e.message))
+      .finally(() => setBuscandoFiltraciones(false));
+  };
+  const filtrada = useCallback((r: { dominio: string }) => !!filtracionesDe(r.dominio)?.length, [filtracionesDe]);
+  const arbol = useMemo(() => aplicarFiltraciones(construirArbol(catalogo, datos), (d) => !!filtracionesDe(d)?.length), [catalogo, datos, filtracionesDe]);
+  const vista = useMemo(() => calcularVista(arbol, abiertos, filtros, queArbol, filtrada), [arbol, abiertos, filtros, queArbol, filtrada]);
   const nodo = seleccion ? arbol.nodos.find((n) => n.id === seleccion) ?? null : null;
   const hojas = arbol.nodos.filter((n) => n.nivel === "hoja");
   const caidas = hojas.filter((n) => n.cae).length;
@@ -431,6 +448,14 @@ export default function App() {
           onAgregarABolsa={agregarABolsa}
           cuenta={modo === "mio" ? miArbol?.email ?? "" : ""}
           categoriasPresentes={new Set(todasLasRamas.map((r) => r.categoria ?? ""))}
+          filtrada={hayFiltraciones ? filtrada : undefined}
+          filtraciones={{
+            bajada: listaFiltraciones?.bajada ?? null,
+            empresas: hayFiltraciones ? todasLasRamas.filter(filtrada).length : 0,
+            buscando: buscandoFiltraciones,
+            error: errorFiltraciones,
+            onBuscar: buscarFiltraciones,
+          }}
         />
       )}
 
@@ -704,6 +729,7 @@ export default function App() {
           onMoverCategoria={modo === "mio" ? moverCategoria : undefined}
           nombre={nombre}
           onAgregarABolsa={agregarABolsa}
+          filtraciones={nodo.nivel === "rama" ? filtracionesDe(nodo.dominio) : null}
           acciones={
             nodo.nivel === "rama"
               ? {

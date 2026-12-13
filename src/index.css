@@ -379,3 +379,14 @@ html, body, #root { margin: 0; height: 100%; overflow: hidden; background: var(-
 .canales-oficiales p { margin: 0 0 4px; font-size: 12px; }
 .canales-oficiales ul { list-style: none; margin: 0 0 4px; padding: 0; display: grid; gap: 3px; font-size: 12px; }
 .tipo-canal { color: #39ff88; }
+
+/* Filtraciones conocidas (Have I Been Pwned) */
+.aviso-filtracion { padding: 6px 8px; margin: 8px 0; border: 1px solid #ffb347; background: rgba(255,179,71,.06); font-size: 12px; }
+.aviso-filtracion.grave { border-color: #ff4d6d; background: rgba(255,77,109,.07); }
+.aviso-filtracion p { margin: 0 0 4px; }
+.aviso-filtracion ul { list-style: none; margin: 0 0 4px; padding: 0; display: grid; gap: 4px; }
+.aviso-filtracion a { color: inherit; }
+.marca-filtracion { color: #ff4d6d; }
+.buscar-filtraciones { display: grid; gap: 3px; margin: 6px 0; }
+.buscar-filtraciones button { justify-self: start; }
+.buscar-filtraciones .error { color: #ff4d6d; }

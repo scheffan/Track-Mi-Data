@@ -124,6 +124,7 @@ src/
 
 - [datenanfragen/data](https://github.com/datenanfragen/data) (CC0): contactos de privacidad de miles de empresas.
 - [JustDeleteMe](https://github.com/jdm-contrib/jdm) (MIT): enlaces directos para borrar cuentas.
+- [Have I Been Pwned](https://haveibeenpwned.com/) (CC BY 4.0): filtraciones conocidas de cada empresa. Se bajan solo si tocás el botón; la app nunca manda tu mail.
 
 Vienen dentro del sitio (la app no las consulta por internet). Detalle y cómo regenerarlas en [src/datos/fuentes/ATRIBUCION.md](src/datos/fuentes/ATRIBUCION.md).
 
