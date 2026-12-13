@@ -9,7 +9,7 @@ import type { Entidad } from "../modelo/esquemas";
 /** Repo donde se reciben sugerencias para el catálogo (sin datos personales: solo la empresa y su canal). */
 const REPO = "https://github.com/scheffan/Track-Mi-Data";
 
-export function enlaceSugerir(empresa: string, dominio: string, canal: string): string {
+function enlaceSugerir(empresa: string, dominio: string, canal: string): string {
   const titulo = `Catálogo: canal de privacidad de ${empresa}`;
   const cuerpo = [
     `**Empresa:** ${empresa}`,
