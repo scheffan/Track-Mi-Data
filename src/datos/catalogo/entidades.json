@@ -226,7 +226,7 @@
     "categoria": "compras",
     "dominio": "mercadolibre.com.ar",
     "pais": "AR",
-    "contacto_baja": "Configuración de la cuenta",
+    "contacto_baja": "Formulario 'Mis derechos de privacidad' (desde tu cuenta o, sin cuenta, desde su sitio)",
     "url_borrado": null,
     "dificultad": "media",
     "pasos_borrado": [
@@ -241,8 +241,17 @@
     "retencion_legal": {
       "aplica": false
     },
-    "fuente": "manual",
-    "verificado": false
+    "fuente": "ia_revisada",
+    "verificado": false,
+    "canales": [
+      {
+        "tipo": "formulario",
+        "valor": "'Mis derechos de privacidad' en tu cuenta de Mercado Libre",
+        "nota": "Si no tenés cuenta, hay un formulario aparte en su página de privacidad"
+      }
+    ],
+    "fuente_url": "https://www.mercadolibre.com.ar/privacidad/declaracion-privacidad/31259",
+    "verificado_el": "2026-12-13"
   },
   {
     "id": "pedidosya",
@@ -274,14 +283,11 @@
     "categoria": "compras",
     "dominio": "rappi.com.ar",
     "pais": "AR",
-    "contacto_baja": "Configuración de la cuenta o centro de ayuda",
+    "contacto_baja": "datospersonalesar@rappi.com",
     "url_borrado": null,
     "dificultad": "media",
     "pasos_borrado": [
-      "Iniciar sesión en la cuenta",
-      "Buscar la opción de ELIMINAR la cuenta (no desactivar)",
-      "Descargar una copia de los datos si se quieren conservar",
-      "Confirmar el borrado y guardar el comprobante"
+      "Mandá el mail desde la misma dirección registrada en tu cuenta de Rappi: así acreditás que sos vos."
     ],
     "jurisdicciones": [
       "AR_25326"
@@ -289,8 +295,21 @@
     "retencion_legal": {
       "aplica": false
     },
-    "fuente": "manual",
-    "verificado": false
+    "fuente": "ia_revisada",
+    "verificado": false,
+    "canales": [
+      {
+        "tipo": "mail",
+        "valor": "datospersonalesar@rappi.com",
+        "nota": "Enviarlo desde el mail registrado en tu cuenta"
+      },
+      {
+        "tipo": "app",
+        "valor": "Desde tu perfil en la app"
+      }
+    ],
+    "fuente_url": "https://legal.rappi.com/argentina/politica-de-privacidad-de-rappi/",
+    "verificado_el": "2026-12-13"
   },
   {
     "id": "spotify",
@@ -701,5 +720,203 @@
     },
     "fuente": "ia_revisada",
     "verificado": false
+  },
+  {
+    "id": "brubank",
+    "nombre": "Brubank",
+    "categoria": "finanzas",
+    "dominio": "brubank.com",
+    "otros_dominios": [
+      "brubank.com.ar"
+    ],
+    "contacto_baja": "datospersonales@brubank.com",
+    "dificultad": "media",
+    "pasos_borrado": [
+      "El banco debe conservar los datos de cuentas y operaciones que exige la normativa (BCRA, prevención de lavado): podés pedir que borren lo que no está obligado a guardar, como los datos para publicidad."
+    ],
+    "canales": [
+      {
+        "tipo": "mail",
+        "valor": "datospersonales@brubank.com"
+      }
+    ],
+    "fuente_url": "https://help.brubank.com/es/articles/8486407-bonificacion-de-terminales",
+    "pais": "AR",
+    "url_borrado": null,
+    "jurisdicciones": [
+      "AR_25326"
+    ],
+    "retencion_legal": {
+      "aplica": false
+    },
+    "fuente": "ia_revisada",
+    "verificado": false,
+    "verificado_el": "2026-12-13"
+  },
+  {
+    "id": "uala",
+    "nombre": "Ualá",
+    "categoria": "finanzas",
+    "dominio": "uala.com.ar",
+    "contacto_baja": "hola@uala.com.ar",
+    "dificultad": "media",
+    "pasos_borrado": [
+      "El banco debe conservar los datos de cuentas y operaciones que exige la normativa (BCRA, prevención de lavado): podés pedir que borren lo que no está obligado a guardar, como los datos para publicidad.",
+      "No encontramos un canal específico de datos personales: usá el mail o el chat de atención y pedí que lo deriven al responsable de datos."
+    ],
+    "canales": [
+      {
+        "tipo": "mail",
+        "valor": "hola@uala.com.ar",
+        "nota": "Mail general de atención (no es específico de privacidad)"
+      },
+      {
+        "tipo": "app",
+        "valor": "Chat de la app: Perfil > Ayuda"
+      }
+    ],
+    "fuente_url": "https://www.uala.com.ar/preguntas-frecuentes",
+    "pais": "AR",
+    "url_borrado": null,
+    "jurisdicciones": [
+      "AR_25326"
+    ],
+    "retencion_legal": {
+      "aplica": false
+    },
+    "fuente": "ia_revisada",
+    "verificado": false,
+    "verificado_el": "2026-12-13"
+  },
+  {
+    "id": "osde",
+    "nombre": "OSDE",
+    "categoria": "salud",
+    "dominio": "osde.com.ar",
+    "contacto_baja": "hd.osde@osde.com.ar",
+    "dificultad": "media",
+    "pasos_borrado": [
+      "Como prestadora de salud, puede tener que conservar parte de tu historia clínica por ley: pedí que te informen qué guarda y por qué."
+    ],
+    "canales": [
+      {
+        "tipo": "mail",
+        "valor": "hd.osde@osde.com.ar"
+      },
+      {
+        "tipo": "postal",
+        "valor": "Av. Leandro N. Alem 1067, piso 9, CABA (C1001AAF)",
+        "nota": "Por escrito"
+      }
+    ],
+    "fuente_url": "https://www.osde.com.ar/informacion-adicional/politica-de-privacidad",
+    "pais": "AR",
+    "url_borrado": null,
+    "jurisdicciones": [
+      "AR_25326"
+    ],
+    "retencion_legal": {
+      "aplica": false
+    },
+    "fuente": "ia_revisada",
+    "verificado": false,
+    "verificado_el": "2026-12-13"
+  },
+  {
+    "id": "swiss-medical",
+    "nombre": "Swiss Medical",
+    "categoria": "salud",
+    "dominio": "swissmedical.com.ar",
+    "contacto_baja": "habeasdata@swissmedical.com.ar",
+    "dificultad": "media",
+    "pasos_borrado": [
+      "La página que lo indica es muy antigua: si el mail rebota, avisanos con 'Sugerilo al catálogo'.",
+      "Como prestadora de salud, puede tener que conservar parte de tu historia clínica por ley."
+    ],
+    "canales": [
+      {
+        "tipo": "mail",
+        "valor": "habeasdata@swissmedical.com.ar",
+        "nota": "Fuente antigua: confirmá que no rebote"
+      }
+    ],
+    "fuente_url": "https://www.swissmedical.com.ar/smgnewsite/pag_internas/politica_privacidad.html",
+    "pais": "AR",
+    "url_borrado": null,
+    "jurisdicciones": [
+      "AR_25326"
+    ],
+    "retencion_legal": {
+      "aplica": false
+    },
+    "fuente": "ia_revisada",
+    "verificado": false,
+    "verificado_el": "2026-12-13"
+  },
+  {
+    "id": "movistar",
+    "nombre": "Movistar",
+    "categoria": "hogar",
+    "dominio": "movistar.com.ar",
+    "otros_dominios": [
+      "telefonica.com.ar"
+    ],
+    "contacto_baja": "pdp@telefonica.com",
+    "dificultad": "media",
+    "pasos_borrado": [
+      "Piden acreditar identidad."
+    ],
+    "canales": [
+      {
+        "tipo": "mail",
+        "valor": "pdp@telefonica.com",
+        "nota": "Para acceso, rectificación y supresión, y para revocar el uso con fines publicitarios"
+      }
+    ],
+    "fuente_url": "https://tienda.movistar.com.ar/pasate-a-movistar/checkout?plan=180816477",
+    "pais": "AR",
+    "url_borrado": null,
+    "jurisdicciones": [
+      "AR_25326"
+    ],
+    "retencion_legal": {
+      "aplica": false
+    },
+    "fuente": "ia_revisada",
+    "verificado": false,
+    "verificado_el": "2026-12-13"
+  },
+  {
+    "id": "claro",
+    "nombre": "Claro",
+    "categoria": "hogar",
+    "dominio": "claro.com.ar",
+    "contacto_baja": "611@claro.com.ar",
+    "dificultad": "media",
+    "pasos_borrado": [
+      "Claro tiene un 'Formulario único' del Departamento de Datos Personales: podés adjuntarlo completo al mail."
+    ],
+    "canales": [
+      {
+        "tipo": "mail",
+        "valor": "611@claro.com.ar"
+      },
+      {
+        "tipo": "formulario",
+        "valor": "Formulario único del Departamento de Datos Personales (PDF en su sitio)"
+      }
+    ],
+    "fuente_url": "https://www.claro.com.ar/personas/legal-y-regulatorio/politica-de-privacidad",
+    "pais": "AR",
+    "url_borrado": null,
+    "jurisdicciones": [
+      "AR_25326"
+    ],
+    "retencion_legal": {
+      "aplica": false
+    },
+    "fuente": "ia_revisada",
+    "verificado": false,
+    "verificado_el": "2026-12-13"
   }
 ]
