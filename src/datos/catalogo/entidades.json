@@ -398,7 +398,7 @@
     "categoria": "finanzas",
     "dominio": "mercadopago.com.ar",
     "pais": "AR",
-    "contacto_baja": "Configuración de la cuenta",
+    "contacto_baja": "Formulario \"Mis derechos de privacidad\"",
     "url_borrado": null,
     "dificultad": "media",
     "pasos_borrado": [],
@@ -410,8 +410,21 @@
       "motivo": "Normativa financiera y de prevención de lavado de activos",
       "plazo_anios": null
     },
-    "fuente": "manual",
-    "verificado": false
+    "fuente": "ia_revisada",
+    "verificado": false,
+    "canales": [
+      {
+        "tipo": "formulario",
+        "valor": "Mis derechos de privacidad",
+        "nota": "Si no tenés cuenta, formulario de Ayuda"
+      },
+      {
+        "tipo": "postal",
+        "valor": "Mercado Libre S.R.L., Av. Caseros 3039, piso 2, CABA (C1264AKK)"
+      }
+    ],
+    "fuente_url": "https://www.mercadopago.com.ar/privacidad/declaracion-privacidad/31259",
+    "verificado_el": "2026-12-13"
   },
   {
     "id": "banco-nacion",
@@ -959,6 +972,378 @@
     "fuente": "ia_revisada",
     "verificado": false,
     "fuente_url": "https://ww2.aerolineas.com.ar/es-uy/landingsespeciales/landings/157_terminos-y-condiciones-uy",
+    "verificado_el": "2026-12-13"
+  },
+  {
+    "id": "medife",
+    "nombre": "Medifé",
+    "categoria": "salud",
+    "dominio": "medife.com.ar",
+    "pais": "AR",
+    "contacto_baja": "datospersonales@medife.com.ar",
+    "url_borrado": null,
+    "dificultad": "media",
+    "pasos_borrado": [
+      "Como prestadora de salud, puede tener que conservar parte de tu historia clínica por ley: pedí que te informen qué guarda y por qué."
+    ],
+    "canales": [
+      {
+        "tipo": "mail",
+        "valor": "datospersonales@medife.com.ar",
+        "nota": "Casilla creada para consultas de privacidad y datos personales"
+      }
+    ],
+    "jurisdicciones": [
+      "AR_25326"
+    ],
+    "retencion_legal": {
+      "aplica": false
+    },
+    "fuente": "ia_revisada",
+    "verificado": false,
+    "fuente_url": "https://www.medife.com.ar/politicas-de-privacidad",
+    "verificado_el": "2026-12-13"
+  },
+  {
+    "id": "galeno",
+    "nombre": "Galeno",
+    "categoria": "salud",
+    "dominio": "galeno.com.ar",
+    "pais": "AR",
+    "contacto_baja": "Departamento de Legales (postal)",
+    "url_borrado": null,
+    "dificultad": "dificil",
+    "pasos_borrado": [
+      "Como prestadora de salud, puede tener que conservar parte de tu historia clínica por ley: pedí que te informen qué guarda y por qué."
+    ],
+    "canales": [
+      {
+        "tipo": "postal",
+        "valor": "Galeno Argentina S.A., Elvira Rawson de Dellepiane 150, piso 11, CABA",
+        "nota": "Domicilio del banco de datos según sus formularios; no encontramos un mail de privacidad"
+      }
+    ],
+    "jurisdicciones": [
+      "AR_25326"
+    ],
+    "retencion_legal": {
+      "aplica": false
+    },
+    "fuente": "ia_revisada",
+    "verificado": false,
+    "fuente_url": "https://cms.galeno.com.ar/dA/558ee39d-8b0e-4236-9058-d7593180581d",
+    "verificado_el": "2026-12-13",
+    "otros_dominios": [
+      "galenoargentina.com.ar",
+      "e-galeno.com.ar"
+    ]
+  },
+  {
+    "id": "fravega",
+    "nombre": "Frávega",
+    "categoria": "compras",
+    "dominio": "fravega.com",
+    "pais": "AR",
+    "contacto_baja": "ley_25326@fravega.com.ar",
+    "url_borrado": null,
+    "dificultad": "media",
+    "pasos_borrado": [],
+    "canales": [
+      {
+        "tipo": "mail",
+        "valor": "ley_25326@fravega.com.ar",
+        "nota": "Piden acreditar identidad y completar su formulario"
+      },
+      {
+        "tipo": "mail",
+        "valor": "promociones@marketing.fravega.com.ar",
+        "nota": "Solo para salir de la base de promociones"
+      }
+    ],
+    "jurisdicciones": [
+      "AR_25326"
+    ],
+    "retencion_legal": {
+      "aplica": false
+    },
+    "fuente": "ia_revisada",
+    "verificado": false,
+    "fuente_url": "https://www.fravega.com/informacion-legal",
+    "verificado_el": "2026-12-13",
+    "otros_dominios": [
+      "fravega.com.ar"
+    ]
+  },
+  {
+    "id": "coto",
+    "nombre": "Coto",
+    "categoria": "compras",
+    "dominio": "coto.com.ar",
+    "pais": "AR",
+    "contacto_baja": "promociones@coto.com.ar",
+    "url_borrado": null,
+    "dificultad": "media",
+    "pasos_borrado": [],
+    "canales": [
+      {
+        "tipo": "mail",
+        "valor": "promociones@coto.com.ar",
+        "nota": "Para que te saquen de su lista de envíos (indicá el motivo en el asunto)"
+      },
+      {
+        "tipo": "mail",
+        "valor": "ayuda_cotodigital@cotodigital.com.ar",
+        "nota": "Coto Digital: cambios de datos"
+      }
+    ],
+    "jurisdicciones": [
+      "AR_25326"
+    ],
+    "retencion_legal": {
+      "aplica": false
+    },
+    "fuente": "ia_revisada",
+    "verificado": false,
+    "fuente_url": "https://www.coto.com.ar/mailing/activar_comunidad/index.html",
+    "verificado_el": "2026-12-13",
+    "otros_dominios": [
+      "cotodigital.com.ar",
+      "cotodigital3.com.ar",
+      "cotomailing2.com.ar"
+    ]
+  },
+  {
+    "id": "carrefour",
+    "nombre": "Carrefour",
+    "categoria": "compras",
+    "dominio": "carrefour.com.ar",
+    "pais": "AR",
+    "contacto_baja": "INC S.A. (postal)",
+    "url_borrado": null,
+    "dificultad": "dificil",
+    "pasos_borrado": [],
+    "canales": [
+      {
+        "tipo": "postal",
+        "valor": "INC S.A., Cuyo 3367, Martínez, Provincia de Buenos Aires",
+        "nota": "Domicilio del banco de datos según sus bases legales; no publica un mail de privacidad"
+      }
+    ],
+    "jurisdicciones": [
+      "AR_25326"
+    ],
+    "retencion_legal": {
+      "aplica": false
+    },
+    "fuente": "ia_revisada",
+    "verificado": false,
+    "fuente_url": "https://carrefour.com.ar/terminos-y-condiciones",
+    "verificado_el": "2026-12-13"
+  },
+  {
+    "id": "edenor",
+    "nombre": "Edenor",
+    "categoria": "hogar",
+    "dominio": "edenor.com",
+    "pais": "AR",
+    "contacto_baja": "Formulario Anexo A, en oficina comercial",
+    "url_borrado": null,
+    "dificultad": "dificil",
+    "pasos_borrado": [
+      "Como empresa de servicio público, puede tener que conservar los datos del contrato y la facturación mientras tengas el servicio; podés pedir que borren el resto y que dejen de usarlos para publicidad."
+    ],
+    "canales": [
+      {
+        "tipo": "formulario",
+        "valor": "Anexo A: rectificación, actualización o supresión",
+        "nota": "Se descarga en su política de privacidad"
+      },
+      {
+        "tipo": "sucursal",
+        "valor": "Oficina comercial con turno (edenor.com/turnos)"
+      }
+    ],
+    "jurisdicciones": [
+      "AR_25326"
+    ],
+    "retencion_legal": {
+      "aplica": false
+    },
+    "fuente": "ia_revisada",
+    "verificado": false,
+    "fuente_url": "https://www.edenor.com/politica-de-privacidad",
+    "verificado_el": "2026-12-13"
+  },
+  {
+    "id": "edesur",
+    "nombre": "Edesur",
+    "categoria": "hogar",
+    "dominio": "edesur.com.ar",
+    "pais": "AR",
+    "contacto_baja": "Formulario Anexo A, en persona",
+    "url_borrado": null,
+    "dificultad": "dificil",
+    "pasos_borrado": [
+      "Como empresa de servicio público, puede tener que conservar los datos del contrato y la facturación mientras tengas el servicio; podés pedir que borren el resto y que dejen de usarlos para publicidad."
+    ],
+    "canales": [
+      {
+        "tipo": "formulario",
+        "valor": "Anexo A: rectificación, actualización o supresión",
+        "nota": "Impreso, firmado y con fotocopia del DNI"
+      },
+      {
+        "tipo": "sucursal",
+        "valor": "San José 140, CABA"
+      }
+    ],
+    "jurisdicciones": [
+      "AR_25326"
+    ],
+    "retencion_legal": {
+      "aplica": false
+    },
+    "fuente": "ia_revisada",
+    "verificado": false,
+    "fuente_url": "https://www.edesur.com.ar/acerca-de-edesur/legales/",
+    "verificado_el": "2026-12-13",
+    "otros_dominios": [
+      "enel.com.ar"
+    ]
+  },
+  {
+    "id": "metrogas",
+    "nombre": "MetroGAS",
+    "categoria": "hogar",
+    "dominio": "metrogas.com.ar",
+    "pais": "AR",
+    "contacto_baja": "atencionclientes@metrogas.com.ar",
+    "url_borrado": null,
+    "dificultad": "media",
+    "pasos_borrado": [
+      "Como empresa de servicio público, puede tener que conservar los datos del contrato y la facturación mientras tengas el servicio; podés pedir que borren el resto y que dejen de usarlos para publicidad."
+    ],
+    "canales": [
+      {
+        "tipo": "mail",
+        "valor": "atencionclientes@metrogas.com.ar",
+        "nota": "Atención general; no publica un canal específico de privacidad"
+      }
+    ],
+    "jurisdicciones": [
+      "AR_25326"
+    ],
+    "retencion_legal": {
+      "aplica": false
+    },
+    "fuente": "ia_revisada",
+    "verificado": false,
+    "fuente_url": "https://www.metrogas.com.ar/hogares/canales-de-atencion/",
+    "verificado_el": "2026-12-13"
+  },
+  {
+    "id": "aysa",
+    "nombre": "AySA",
+    "categoria": "hogar",
+    "dominio": "aysa.com.ar",
+    "pais": "AR",
+    "contacto_baja": "atencionalusuario@aysa.com.ar",
+    "url_borrado": null,
+    "dificultad": "media",
+    "pasos_borrado": [
+      "Como empresa de servicio público, puede tener que conservar los datos del contrato y la facturación mientras tengas el servicio; podés pedir que borren el resto y que dejen de usarlos para publicidad."
+    ],
+    "canales": [
+      {
+        "tipo": "mail",
+        "valor": "atencionalusuario@aysa.com.ar",
+        "nota": "Indicado para dejar de recibir comunicaciones y para notificaciones"
+      },
+      {
+        "tipo": "postal",
+        "valor": "Tucumán 752, piso 20, CABA",
+        "nota": "Nota por escrito acreditando identidad"
+      }
+    ],
+    "jurisdicciones": [
+      "AR_25326"
+    ],
+    "retencion_legal": {
+      "aplica": false
+    },
+    "fuente": "ia_revisada",
+    "verificado": false,
+    "fuente_url": "https://aysa.com.ar/Museo/contacto",
+    "verificado_el": "2026-12-13",
+    "otros_dominios": [
+      "aysadigital.com.ar"
+    ]
+  },
+  {
+    "id": "flybondi",
+    "nombre": "Flybondi",
+    "categoria": "viajes",
+    "dominio": "flybondi.com",
+    "pais": "AR",
+    "contacto_baja": "misdatos@flybondi.com",
+    "url_borrado": null,
+    "dificultad": "media",
+    "pasos_borrado": [],
+    "canales": [
+      {
+        "tipo": "mail",
+        "valor": "misdatos@flybondi.com",
+        "nota": "Adjuntá una foto de tu DNI"
+      }
+    ],
+    "jurisdicciones": [
+      "AR_25326"
+    ],
+    "retencion_legal": {
+      "aplica": false
+    },
+    "fuente": "ia_revisada",
+    "verificado": false,
+    "fuente_url": "https://ayuda.flybondi.com/es-419/article/237-como-puedo-ejercer-mis-derechos-sobre-mis-datos-personales",
+    "verificado_el": "2026-12-13"
+  },
+  {
+    "id": "banco-macro",
+    "nombre": "Banco Macro",
+    "categoria": "finanzas",
+    "dominio": "macro.com.ar",
+    "pais": "AR",
+    "contacto_baja": "Home Banking, sucursal o Centro de Atención",
+    "url_borrado": null,
+    "dificultad": "media",
+    "pasos_borrado": [
+      "Como banco, debe conservar los datos regulados (cuentas, operaciones); podés pedir que borren los de marketing y que no te contacten con publicidad."
+    ],
+    "canales": [
+      {
+        "tipo": "app",
+        "valor": "Home Banking"
+      },
+      {
+        "tipo": "sucursal",
+        "valor": "Cualquier sucursal"
+      },
+      {
+        "tipo": "telefono",
+        "valor": "Centro de Atención"
+      }
+    ],
+    "jurisdicciones": [
+      "AR_25326"
+    ],
+    "retencion_legal": {
+      "aplica": true,
+      "motivo": "Normativa financiera y de prevención de lavado de activos",
+      "plazo_anios": null
+    },
+    "fuente": "ia_revisada",
+    "verificado": false,
+    "fuente_url": "https://www.macro.com.ar/conocenos/informacion-importante/otras-regulaciones/proteccion-de-datos-personales",
     "verificado_el": "2026-12-13"
   }
 ]
