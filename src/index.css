@@ -387,6 +387,6 @@ html, body, #root { margin: 0; height: 100%; overflow: hidden; background: var(-
 .aviso-filtracion ul { list-style: none; margin: 0 0 4px; padding: 0; display: grid; gap: 4px; }
 .aviso-filtracion a { color: inherit; }
 .marca-filtracion { color: #ff4d6d; }
-.buscar-filtraciones { display: grid; gap: 3px; margin: 6px 0; }
-.buscar-filtraciones button { justify-self: start; }
-.buscar-filtraciones .error { color: #ff4d6d; }
+.menu-filtraciones { display: grid; gap: 6px; max-width: 320px; padding: 4px; font-size: 12px; }
+.menu-filtraciones p { margin: 0; }
+.menu-filtraciones .error { color: #ff4d6d; }

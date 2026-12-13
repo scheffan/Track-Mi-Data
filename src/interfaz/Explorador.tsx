@@ -38,8 +38,6 @@ interface Props {
   categoriasPresentes: Set<string>;
   /** ¿Tuvo una filtración conocida? (Have I Been Pwned). Sin la lista cargada, no se muestra el filtro. */
   filtrada?: (rama: Nodo) => boolean;
-  /** Botón de Have I Been Pwned: cuándo se bajó la lista y cuántas empresas tuyas aparecen. */
-  filtraciones: { bajada: string | null; empresas: number; buscando: boolean; error: string | null; onBuscar: () => void };
 }
 
 function alternar<T>(lista: T[], valor: T): T[] {
@@ -47,7 +45,7 @@ function alternar<T>(lista: T[], valor: T): T[] {
 }
 
 export function Explorador(props: Props) {
-  const { filtros, coincidencias, total, hojasDe, onFiltros, onSeleccionar, onCerrar, seleccion, bolsa, onAlternarBolsa, onAgregarABolsa, cuenta, categoriasPresentes, filtrada, filtraciones } = props;
+  const { filtros, coincidencias, total, hojasDe, onFiltros, onSeleccionar, onCerrar, seleccion, bolsa, onAlternarBolsa, onAgregarABolsa, cuenta, categoriasPresentes, filtrada } = props;
   const set = (cambio: Partial<Filtros>) => onFiltros({ ...filtros, ...cambio });
   const lista = useRef<HTMLUListElement>(null);
 
@@ -157,17 +155,6 @@ export function Explorador(props: Props) {
         <input type="checkbox" checked={!!filtros.podadasConDatos} onChange={(e) => set({ podadasConDatos: e.target.checked })} />
         Podadas que todavía tienen mis datos
       </label>
-      <div className="buscar-filtraciones">
-        <button className="boton chico" onClick={filtraciones.onBuscar} disabled={filtraciones.buscando}>
-          {filtraciones.buscando ? "Buscando…" : filtraciones.bajada ? "⚠ Actualizar filtraciones" : "⚠ Buscar filtraciones conocidas"}
-        </button>
-        <small className="tenue">
-          {filtraciones.bajada
-            ? `Lista de Have I Been Pwned del ${filtraciones.bajada.split("-").reverse().join("/")}: ${filtraciones.empresas} de tus empresas tuvieron una filtración.`
-            : "Baja la lista pública de Have I Been Pwned. Ellos ven tu IP, pero no tu mail ni tus empresas: el cruce se hace acá."}
-        </small>
-        {filtraciones.error && <small className="error">{filtraciones.error}</small>}
-      </div>
       {filtrada && (
         <label className="check">
           <input type="checkbox" checked={!!filtros.soloFiltradas} onChange={(e) => set({ soloFiltradas: e.target.checked })} />

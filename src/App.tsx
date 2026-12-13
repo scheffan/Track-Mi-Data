@@ -19,7 +19,7 @@ import { accionBajaEnviada, accionReclamoEnviado, candidatosDestinatario, cartaP
 import { armarRespaldo, descargar, informeCsv, leerRespaldo, unirRespaldo } from "./modelo/respaldo";
 import { Desplegable } from "./interfaz/Desplegable";
 import { buscar, buscarExacto, cargarFuentes, indexarFiltraciones, type Fuentes } from "./modelo/fuentes";
-import { aplicarFiltraciones, bajarFiltraciones, leerFiltracionesGuardadas, type ListaFiltraciones } from "./modelo/filtraciones";
+import { aplicarFiltraciones, bajarFiltraciones, leerFiltracionesGuardadas, URL_HIBP, type ListaFiltraciones } from "./modelo/filtraciones";
 import { cambiosEntre, filasSeguimiento, fotografiar, resumir, TEXTO_CAMBIO, type Cambio, type Foto } from "./modelo/seguimiento";
 import { Seguimiento } from "./interfaz/Seguimiento";
 import { clasificarRespuesta, codigoCarta, type Clasificacion } from "./modelo/correspondencia";
@@ -114,6 +114,7 @@ export default function App() {
   const todasLasRamas = arbol.nodos.filter((n) => n.nivel === "rama");
   const podadas = todasLasRamas.filter((n) => n.podada).length;
   const conDatos = todasLasRamas.filter(tieneDatosTodavia).length;
+  const filtradasCant = hayFiltraciones ? todasLasRamas.filter(filtrada).length : 0;
   const filas = filasSeguimiento(todasLasRamas);
   const faltan = resumir(filas).falta;
   const empresas = todasLasRamas.length;
@@ -449,13 +450,6 @@ export default function App() {
           cuenta={modo === "mio" ? miArbol?.email ?? "" : ""}
           categoriasPresentes={new Set(todasLasRamas.map((r) => r.categoria ?? ""))}
           filtrada={hayFiltraciones ? filtrada : undefined}
-          filtraciones={{
-            bajada: listaFiltraciones?.bajada ?? null,
-            empresas: hayFiltraciones ? todasLasRamas.filter(filtrada).length : 0,
-            buscando: buscandoFiltraciones,
-            error: errorFiltraciones,
-            onBuscar: buscarFiltraciones,
-          }}
         />
       )}
 
@@ -495,6 +489,35 @@ export default function App() {
             Seguimiento{faltan ? ` · ${faltan} por hacer` : ""}
           </button>
         )}
+
+        <Desplegable etiqueta={hayFiltraciones && filtradasCant ? `⚠ Filtraciones · ${filtradasCant}` : "⚠ Filtraciones"}>
+          {(cerrar) => (
+            <div className="menu-filtraciones">
+              <p className="tenue">
+                {listaFiltraciones
+                  ? `Lista de Have I Been Pwned del ${listaFiltraciones.bajada.split("-").reverse().join("/")}: ${filtradasCant} de tus empresas tuvieron una filtración conocida.`
+                  : "Cruza tus empresas con la lista pública de filtraciones de Have I Been Pwned. Ellos ven tu IP, pero no tu mail ni tus empresas: el cruce se hace en tu navegador."}
+              </p>
+              <button className="boton chico" onClick={buscarFiltraciones} disabled={buscandoFiltraciones}>
+                {buscandoFiltraciones ? "Buscando…" : listaFiltraciones ? "Actualizar la lista" : "Buscar filtraciones conocidas"}
+              </button>
+              {errorFiltraciones && <p className="error">{errorFiltraciones}</p>}
+              {hayFiltraciones && filtradasCant > 0 && (
+                <button
+                  className="boton chico"
+                  onClick={() => {
+                    setFiltros({ ...SIN_FILTROS, soloFiltradas: true });
+                    setExplorador(true);
+                    cerrar();
+                  }}
+                >
+                  Ver las {filtradasCant} empresas
+                </button>
+              )}
+              <a className="link" href={URL_HIBP} target="_blank" rel="noreferrer">¿Está tu mail? Revisalo vos en haveibeenpwned.com ↗</a>
+            </div>
+          )}
+        </Desplegable>
 
         <Desplegable etiqueta="Ver">
           {(cerrar) => (

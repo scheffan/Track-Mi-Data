@@ -12,7 +12,8 @@ const CSP = [
   "default-src 'self'",
   "script-src 'self' https://accounts.google.com/gsi/client",
   "style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style",
-  "connect-src 'self' https://gmail.googleapis.com https://accounts.google.com https://oauth2.googleapis.com",
+  // haveibeenpwned.com: solo la lista pública de filtraciones, y solo si tocás el botón.
+  "connect-src 'self' https://gmail.googleapis.com https://accounts.google.com https://oauth2.googleapis.com https://haveibeenpwned.com",
   "frame-src https:",
   "img-src 'self' data: blob:",
   "worker-src 'self' blob:",
