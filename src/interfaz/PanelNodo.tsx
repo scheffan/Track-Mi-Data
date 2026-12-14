@@ -7,6 +7,7 @@ import { corta, enlaceGmailRemitente, estadoBorrado, jurisdiccionPara } from "..
 import { AAIP, enlaceHilo, textoDenuncia, type Clasificacion } from "../modelo/correspondencia";
 import type { Entidad, Accion } from "../modelo/esquemas";
 import { useState } from "react";
+import { AvisoPlantilla } from "./AvisoPlantilla";
 import { AccionesEmpresa, type PropsAcciones } from "./AccionesEmpresa";
 import { enlaceHibp, URL_HIBP, type Filtracion } from "../modelo/filtraciones";
 import type { Remitente } from "../escaneo/clasificador";
@@ -489,6 +490,7 @@ function PedidoBorrado({ entidad, acciones, cuenta, dominio, nombre, onClasifica
           </p>
           {jur !== "UE_GDPR" && <p className="tenue">{AAIP.pasos}</p>}
           <pre className="carta">{denuncia}</pre>
+          <AvisoPlantilla ley={jur === "UE_GDPR" ? "el RGPD europeo" : "la Ley 25.326"} />
           <div className="acciones-poda">
             <button className="boton chico" onClick={() => navigator.clipboard?.writeText(denuncia).then(() => setCopiado(true)).catch(() => setCopiado(false))}>
               {copiado ? "¡Copiado!" : "Copiar texto de la denuncia"}

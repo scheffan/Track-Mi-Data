@@ -1,3 +1,4 @@
+import { AvisoPlantilla } from "./AvisoPlantilla";
 /**
  * Lista de poda: las empresas que vas sumando (Ctrl+clic, casillas o botón +) y qué hacer con cada una.
  *
@@ -307,6 +308,7 @@ export function Poda(p: Props) {
               <>
                 <p className="tenue">{armada.plantilla.referencias_legales[0]} · plazo: {armada.plantilla.plazo_respuesta_dias} días {armada.plantilla.tipo_plazo}</p>
                 <pre className="carta">{armada.carta.cuerpo}</pre>
+            <AvisoPlantilla ley={armada.plantilla.jurisdiccion === "UE_GDPR" ? "el RGPD europeo" : "la Ley 25.326"} />
                 <ElegirDestinatario
                   candidatos={candidatos}
                   valor={para[id] ?? destinatarioPropuesto(candidatos)}

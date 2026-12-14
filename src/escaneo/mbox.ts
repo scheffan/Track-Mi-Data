@@ -24,10 +24,14 @@ export interface EncabezadosMensaje {
   bajaUnClic: boolean;
   /** Etiquetas de Gmail (X-Gmail-Labels), si el archivo viene de Google Takeout. */
   etiquetas: string[];
+  /** Primer destinatario (To), en minúsculas. Sirve para saber a quién fue una carta tuya. */
+  para?: string;
+  /** Hilo de Gmail (X-GM-THRID, viene en Google Takeout): une una carta con sus respuestas. */
+  hilo?: string | null;
 }
 
 const ENCABEZADOS_UTILES = new Set([
-  "from", "subject", "date", "list-unsubscribe", "list-unsubscribe-post", "list-id", "x-gmail-labels",
+  "from", "subject", "date", "list-unsubscribe", "list-unsubscribe-post", "list-id", "x-gmail-labels", "to", "x-gm-thrid",
 ]);
 /** Límite de seguridad para no acumular encabezados enormes en memoria. */
 const MAX_BLOQUE_ENCABEZADOS = 64 * 1024;
@@ -128,6 +132,8 @@ export function mensajeDesdeEncabezados(campos: Map<string, string>): Encabezado
       .split(",")
       .map((e) => decodificarMime(e).trim())
       .filter(Boolean),
+    para: parsearDireccion(decodificarMime((campos.get("to") ?? "").split(",")[0])).direccion || undefined,
+    hilo: campos.get("x-gm-thrid") ?? null,
   };
 }
 

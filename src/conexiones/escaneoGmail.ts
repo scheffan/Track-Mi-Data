@@ -50,11 +50,14 @@ export async function buscarCartas(gmail: ClienteGmail, limitar: () => Promise<v
 }
 
 export interface ProgresoGmail {
-  etapa: "permiso" | "listando" | "leyendo" | "cartas" | "cerrando";
+  /** "archivo": modo sin Google (leidos/total en bytes). */
+  etapa: "permiso" | "listando" | "leyendo" | "cartas" | "cerrando" | "archivo";
   leidos: number;
   total: number;
   empresas: number;
   fallidos: number;
+  /** Modo archivo: mails encontrados hasta ahora. */
+  mensajes?: number;
 }
 
 export interface OpcionesEscaneo {

@@ -22,6 +22,8 @@ import { buscar, buscarExacto, cargarFuentes, indexarFiltraciones, type Fuentes 
 import { aplicarFiltraciones, bajarFiltraciones, leerFiltracionesGuardadas, URL_HIBP, type ListaFiltraciones } from "./modelo/filtraciones";
 import { cambiosEntre, filasSeguimiento, fotografiar, resumir, TEXTO_CAMBIO, type Cambio, type Foto } from "./modelo/seguimiento";
 import { Seguimiento } from "./interfaz/Seguimiento";
+import { ImportarCorreo } from "./interfaz/ImportarCorreo";
+import { escanearArchivo } from "./escaneo/escanear";
 import { clasificarRespuesta, codigoCarta, type Clasificacion } from "./modelo/correspondencia";
 import type { Accion, Plantilla } from "./modelo/esquemas";
 
@@ -84,6 +86,7 @@ export default function App() {
     }
   });
   const cancelar = useRef(false);
+  const [importar, setImportar] = useState(false);
 
   const { catalogo, datos, remitenteDe } = useMemo(() => {
     if (modo === "mio" && miArbol) return armarMiArbol(miArbol, catalogoReal);
@@ -412,6 +415,56 @@ export default function App() {
     }
   };
 
+  /** Modo sin Google: lee un .mbox (Google Takeout, Thunderbird…) en un worker, sin ningún permiso. */
+  const usarArchivo = async (archivo: File) => {
+    if (/\.zip$/i.test(archivo.name)) {
+      setEscaneo({ progreso: null, error: "Ese es el .zip de Takeout: descomprimilo primero y elegí el archivo .mbox que hay adentro." });
+      return;
+    }
+    setImportar(false);
+    cancelar.current = false;
+    fotoAntes.current = fotografiar(todasLasRamas);
+    setCambios(null);
+    seleccionar(null);
+    const base: Omit<MiArbolGuardado, "email" | "remitentes"> = {
+      version: 1,
+      fecha: hoy(),
+      descartadas: miArbol?.descartadas ?? [],
+      acciones: miArbol?.acciones ?? [],
+    };
+    const emailPrevio = miArbol?.email ?? "mi correo";
+    const progreso = (leidos: number, total: number, mensajes: number, empresas: number) =>
+      setEscaneo({ progreso: { etapa: "archivo", leidos, total, mensajes, empresas, fallidos: 0 }, error: null });
+    progreso(0, archivo.size, 0, 0);
+    try {
+      const r = await escanearArchivo(
+        archivo,
+        (p) => {
+          if (p.remitentes) {
+            setMiArbol({ ...base, email: emailPrevio, remitentes: p.remitentes });
+            setModo("mio");
+          }
+          progreso(p.leidos, p.total, p.mensajes, p.remitentes?.length ?? 0);
+        },
+        () => cancelar.current,
+      );
+      if (!r.mensajes) {
+        setEscaneo({ progreso: null, error: "No encontramos mails en ese archivo. ¿Es un .mbox? (El .zip de Takeout hay que descomprimirlo.)" });
+        return;
+      }
+      setMiArbol({ ...base, email: r.email ?? emailPrevio, remitentes: r.remitentes, cartas: r.cartas.length ? r.cartas : (miArbol?.cartas ?? []) });
+      setModo("mio");
+      setAbiertos(null);
+      setEscaneo({
+        progreso: null,
+        error: null,
+        resumen: `Listo: ${r.mensajes.toLocaleString("es-AR")} mails leídos de tu archivo, ${r.remitentes.length} remitentes${r.cartas.length ? ` y ${r.cartas.length} cartas tuyas de borrado` : ""}. Ya podés borrar el archivo de tu computadora.`,
+      });
+    } catch (e) {
+      setEscaneo({ progreso: null, error: e instanceof Error ? e.message : String(e) });
+    }
+  };
+
   const borrarMisDatos = () => {
     borrarMiArbol();
     setMiArbol(null);
@@ -564,7 +617,7 @@ export default function App() {
         </Desplegable>
 
         {miArbol ? (
-          <Desplegable etiqueta="Mi Gmail">
+          <Desplegable etiqueta="Mis mails">
             {(cerrar) => (
               <>
                 <p className="tenue">{miArbol.email} · escaneado el {miArbol.fecha.split("-").reverse().join("/")}</p>
@@ -574,7 +627,10 @@ export default function App() {
                   disabled={!gmailAqui || !!(escaneo && !escaneo.error && !escaneo.resumen)}
                   title={gmailAqui ? "Lee solo encabezados. El permiso se revoca al terminar." : "Disponible en la versión publicada del sitio"}
                 >
-                  Volver a escanear
+                  Volver a escanear con Gmail
+                </button>
+                <button className="boton chico" onClick={() => { cerrar(); setImportar(true); }} disabled={!!(escaneo && !escaneo.error && !escaneo.resumen)}>
+                  Actualizar con un archivo .mbox
                 </button>
                 <small className="tenue">Verifica bajas, recupera tus cartas de Enviados y detecta respuestas.</small>
                 <p className="titulo-menu">Respaldo</p>
@@ -597,11 +653,16 @@ export default function App() {
             >
               Armar mi árbol con Gmail
             </button>
+            <button className="boton chico principal" onClick={() => setImportar(true)} title="Sin conectar tu cuenta: bajás tus mails y se leen en tu navegador">
+              Usar un archivo de mis mails
+            </button>
             <button className="boton chico" onClick={() => archivoRespaldo.current?.click()} title="Recuperar un árbol desde un respaldo .json">Importar respaldo</button>
           </>
         )}
         <input ref={archivoRespaldo} type="file" accept="application/json,.json" hidden onChange={(e) => { importarRespaldo(e.target.files?.[0]); e.target.value = ""; }} />
       </div>
+
+      {importar && <ImportarCorreo onArchivo={usarArchivo} onCerrar={() => setImportar(false)} ocupado={!!(escaneo && !escaneo.error && !escaneo.resumen)} />}
 
       {seguimiento && (
         <Seguimiento
@@ -653,12 +714,18 @@ export default function App() {
                       ? "Buscando tus cartas de borrado en Enviados y si las empresas respondieron…"
                     : p.etapa === "cerrando"
                       ? "Listo. Revocando el permiso de Google…"
+                    : p.etapa === "archivo"
+                      ? `Leyendo tu archivo: ${Math.round(p.leidos / 1048576).toLocaleString("es-AR")} de ${Math.round(p.total / 1048576).toLocaleString("es-AR")} MB · ${(p.mensajes ?? 0).toLocaleString("es-AR")} mails${p.empresas ? ` · ${p.empresas} remitentes` : ""}`
                       : `Leyendo encabezados: ${p.leidos.toLocaleString("es-AR")} de ${p.total.toLocaleString("es-AR")} mails · ${p.empresas} empresas`}
               </p>
-              {p?.etapa === "leyendo" && (
+              {(p?.etapa === "leyendo" || p?.etapa === "archivo") && (
                 <div className="barra"><i style={{ width: `${(p.leidos / Math.max(1, p.total)) * 100}%` }} /></div>
               )}
-              <p className="tenue">Solo encabezados (remitente, asunto y fecha). Tu pestaña Principal no se lee; de Enviados solo se miran las cartas con código [TMD-…].</p>
+              <p className="tenue">
+                {p?.etapa === "archivo"
+                  ? "Solo encabezados (remitente, asunto y fecha), en tu navegador. El archivo no se sube a ningún lado."
+                  : "Solo encabezados (remitente, asunto y fecha). Tu pestaña Principal no se lee; de Enviados solo se miran las cartas con código [TMD-…]."}
+              </p>
               <button className="boton chico" onClick={() => (cancelar.current = true)}>Detener</button>
             </>
           )}

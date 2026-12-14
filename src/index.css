@@ -398,3 +398,12 @@ html, body, #root { margin: 0; height: 100%; overflow: hidden; background: var(-
   background: rgba(4, 8, 18, 0.92); border: 1px solid #23404a; color: #fff;
 }
 .explorador > .cerrar:hover, .panel > .cerrar:hover { border-color: var(--cian); color: var(--cian); }
+
+.aviso-plantilla { margin: 4px 0 8px; padding: 4px 8px; font-size: 11px; color: #ffb347; border-left: 2px solid #ffb347; }
+.importar-correo { border-color: var(--cian); box-shadow: 0 0 24px rgba(0, 240, 255, 0.15); }
+.importar-correo ol { padding-left: 18px; margin: 4px 0 10px; display: grid; gap: 4px; }
+.importar-correo a { color: var(--cian); }
+.importar-correo > .cerrar {
+  position: sticky; top: -8px; float: right; z-index: 5; margin: -8px -8px 0 8px; width: 30px; height: 30px; padding: 0;
+  background: rgba(4, 8, 18, 0.92); border: 1px solid #23404a; color: #fff;
+}

@@ -3,11 +3,13 @@
  * No hace ningún pedido de red: solo lee el archivo que elegiste.
  */
 import { LectorMbox } from "./mbox";
-import { AgrupadorRemitentes, type Remitente } from "./clasificador";
+import type { Remitente } from "./clasificador";
+import { LectorArchivoCorreo } from "./archivo";
+import type { CartaEnviada } from "../modelo/correspondencia";
 
 export type MensajeWorker =
-  | { tipo: "progreso"; leidos: number; total: number; mensajes: number }
-  | { tipo: "fin"; remitentes: Remitente[]; mensajes: number }
+  | { tipo: "progreso"; leidos: number; total: number; mensajes: number; remitentes?: Remitente[] }
+  | { tipo: "fin"; remitentes: Remitente[]; mensajes: number; email: string | null; cartas: CartaEnviada[] }
   | { tipo: "error"; motivo: string };
 
 const enviar = (m: MensajeWorker) => self.postMessage(m);
@@ -15,12 +17,13 @@ const enviar = (m: MensajeWorker) => self.postMessage(m);
 self.onmessage = async (e: MessageEvent<{ archivo: File }>) => {
   const { archivo } = e.data;
   try {
-    const agrupador = new AgrupadorRemitentes();
-    const lector = new LectorMbox((m) => agrupador.agregar(m));
+    const correo = new LectorArchivoCorreo();
+    const lector = new LectorMbox((m) => correo.agregar(m));
     const decodificador = new TextDecoder("utf-8", { fatal: false });
     const flujo = archivo.stream().getReader();
     let leidos = 0;
     let ultimoAviso = 0;
+    let ultimoArbol = 0;
 
     for (;;) {
       const { done, value } = await flujo.read();
@@ -29,12 +32,16 @@ self.onmessage = async (e: MessageEvent<{ archivo: File }>) => {
       lector.agregar(decodificador.decode(value, { stream: true }));
       if (leidos - ultimoAviso > 8 * 1024 * 1024) {
         ultimoAviso = leidos;
-        enviar({ tipo: "progreso", leidos, total: archivo.size, mensajes: lector.mensajes });
+        // Cada tanto manda lo encontrado, para que el árbol crezca mientras se lee.
+        const conRemitentes = leidos - ultimoArbol > 64 * 1024 * 1024;
+        if (conRemitentes) ultimoArbol = leidos;
+        enviar({ tipo: "progreso", leidos, total: archivo.size, mensajes: lector.mensajes, remitentes: conRemitentes ? correo.remitentes() : undefined });
       }
     }
     lector.agregar(decodificador.decode());
     lector.terminar();
-    enviar({ tipo: "fin", remitentes: agrupador.resultado(), mensajes: lector.mensajes });
+    const r = correo.resultado();
+    enviar({ tipo: "fin", remitentes: r.remitentes, mensajes: lector.mensajes, email: r.email, cartas: r.cartas });
   } catch (err) {
     enviar({ tipo: "error", motivo: err instanceof Error ? err.message : String(err) });
   }

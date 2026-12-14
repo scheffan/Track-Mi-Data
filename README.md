@@ -22,6 +22,17 @@ Las **raíces** son tus datos: nombre, DNI, mail, domicilio, datos bancarios, bi
 - El token vive en memoria y **se revoca automáticamente** al terminar el escaneo.
 - Tu árbol queda guardado solo en tu navegador. "Borrar mis datos" lo elimina.
 
+## Modo sin Google: con un archivo de tus mails
+
+Si no querés conectar tu cuenta (o la app todavía no está verificada por Google), podés usar un archivo:
+
+1. Bajá tus mails con [Google Takeout](https://takeout.google.com/) (solo «Correo») y descomprimí el .zip. También sirve un `.mbox` exportado desde Thunderbird o Apple Mail.
+2. En la app: **Usar un archivo de mis mails** → elegí el `.mbox`.
+
+Se leen **solo los encabezados**, en tu navegador y de a pedazos (sirve para archivos de varios GB). El archivo no se sube a ningún lado. Igual que con Gmail, encuentra tus cartas con código `[TMD-…]` en Enviados y, por el hilo, si la empresa respondió.
+
+> Las cartas y la denuncia son **plantillas orientativas** basadas en la Ley 25.326 (o el RGPD). No son asesoramiento legal: revisalas antes de enviarlas.
+
 ## Modelo de datos
 
 Dos capas separadas, validadas con [Zod](https://zod.dev) en [`src/modelo/esquemas.ts`](src/modelo/esquemas.ts):

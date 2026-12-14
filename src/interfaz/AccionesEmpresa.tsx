@@ -1,3 +1,4 @@
+import { AvisoPlantilla } from "./AvisoPlantilla";
 /**
  * Acciones directas sobre UNA empresa, desde su panel, sin pasar por la lista de poda:
  * [Desuscribir] y [Pedir borrado]. Si te desuscribís, la rama pasa al árbol seco igual.
@@ -181,6 +182,7 @@ export function AccionesEmpresa(p: PropsAcciones) {
           <div className="tarjeta-paso">
             <p className="tenue">{armada.plantilla.referencias_legales[0]} · plazo: {armada.plantilla.plazo_respuesta_dias} días {armada.plantilla.tipo_plazo}</p>
             <pre className="carta">{armada.carta.cuerpo}</pre>
+            <AvisoPlantilla ley={armada.plantilla.jurisdiccion === "UE_GDPR" ? "el RGPD europeo" : "la Ley 25.326"} />
             <ElegirDestinatario
               candidatos={p.candidatos}
               valor={para}
