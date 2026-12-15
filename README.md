@@ -4,7 +4,21 @@
 
 Las **raíces** son tus datos: nombre, DNI, mail, domicilio, datos bancarios, biométricos… Suben por el **tronco** (internet) hasta las **ramas**, que son las empresas que los tienen: gruesas si se los diste vos, finas y punteadas si llegaron por terceros. Cada rama tiene su **follaje**: cada hoja es una copia de una de tus raíces viviendo en esa empresa. Tocás una raíz y ves dónde terminó ese dato; borrás un dato y su hoja cae. Los datos biométricos se marcan aparte, porque no se pueden cambiar como una contraseña.
 
-> 🚧 **Estado: fase 1 (prototipo 3D con datos ficticios).** Todavía no lee datos reales.
+![El árbol de la demo: raíces con tus datos, tronco y ramas por empresa](docs/captura.png)
+
+**Probalo:** https://scheffan.github.io/Track-Mi-Data/ — arranca con una demo de datos ficticios. Para ver tu árbol, conectá Gmail o usá un archivo de tus mails (Google Takeout), sin dar ningún permiso.
+
+## En 30 segundos
+
+1. **Subís tus mails.** Se leen solo remitente, asunto y fecha, en tu navegador. Nunca el contenido.
+2. **Ves quién tiene tus datos.** Cada empresa que te escribió es una rama; las más urgentes, en rojo. Si a una la hackearon, te avisa.
+3. **Actuás.** *Desuscribir* corta la publicidad. *Pedir borrado* arma la carta (Ley 25.326 o RGPD), te dice a dónde mandarla según la política de privacidad de la empresa y sigue si respondieron, si venció el plazo o si rebotó.
+
+No hay servidor: nada de lo tuyo se sube a ningún lado.
+
+## Lo que aprendí haciéndolo
+
+La ley te da derecho a que una empresa borre tus datos, pero no la obliga a ofrecer un canal simple. Cada una pide algo distinto (un mail, un formulario, ir a una sucursal, una carta documento), muchas no publican ninguno, y algunas deben guardar datos por ley (bancos, prepagas, servicios públicos). **Borrar tu rastro es un derecho, pero en la práctica es casi imposible para una persona común.** Track-Mi-Data no lo resuelve del todo: lo hace visible, junta los canales oficiales y te acompaña pedido por pedido.
 
 ## Principios
 
@@ -109,27 +123,34 @@ src/
     └── ficticio/       # persona y empresas inventadas para la demo
 ```
 
-## Roadmap
+## Qué hace hoy
 
-- [x] **Fase 0:** contrato de datos, catálogo semilla (20 entidades), plantillas legales, dataset ficticio y tests
-- [x] **Fase 1:** escena 3D neón (raíces, tronco, copa, paquetes de luz, zoom, panel, hojas que caen)
-- [ ] **Fase 2:** fuentes reales procesadas en el navegador (tu correo, filtraciones)
-  - [x] Lector de MBOX por pedazos en un Web Worker (solo encabezados, ~650 MB/s) — [cómo exportar tu correo](docs/exportar-correo.md)
-  - [x] Clasificador: dominio → empresa del catálogo, tipo de mail, datos probables, enlaces de baja
-  - [x] **Conexión con Gmail desde el navegador** (permiso `gmail.metadata`: solo encabezados; lee las pestañas Notificaciones, Promociones y Social; el árbol crece en vivo; el permiso se revoca al terminar)
-  - [x] Mi árbol guardado solo en el navegador, con "descartar" y "borrar mis datos"
-  - [x] Árbol que escala: ramas gruesas por categoría que se abren y cierran, prioridad por empresa, lista con buscador y filtros (estado, relación, tipo de dato, prioridad alta)
-  - [x] Detección de procesos laborales (tienen tu CV aunque no sean suscripciones)
-  - [ ] Guardado cifrado, actualización incremental, cruce con filtraciones y test de privacidad automático
-- [ ] **Fase 3:** acciones
-  - [x] Lista de poda (Ctrl+clic en el árbol o la lista, casillas, botón + en cada rama gruesa, "sumar todas las filtradas")
-  - [x] Modo **Desuscribir**: baja de un clic automática (RFC 8058) de a una en segundo plano; enlaces y mails **de a uno**, con confirmación
-  - [x] Modo **Limpieza de datos**: carta legal por empresa (Ley 25.326 o GDPR), de a una, con copiar y abrir borrador
-  - [x] Verificación en el siguiente escaneo: si la empresa sigue escribiendo después de 48 h, la baja vence
-  - [x] Navegación con flechas (↑ ↓ en la lista, ← → entre vecinos, Espacio para sumar a la poda)
-  - [ ] Bajas por mail y cartas enviadas automáticamente (permiso de solo envío), catálogo de borrado, filtraciones
-- [ ] **Fase 4:** demo de identidad verificable ("soy mayor de 18" sin mostrar el DNI)
-- [ ] **Fase 5:** QA documentado y demo pública
+- **Dos formas de leer tus mails:** Gmail (permiso `gmail.metadata`, solo encabezados, se revoca al terminar) o un archivo `.mbox` (Google Takeout, Thunderbird, Apple Mail) leído en un Web Worker, de a pedazos.
+- **Árbol 3D** por categorías (finanzas, salud, compras, servicios del hogar…), con prioridad por empresa, buscador, filtros y una lista para trabajar.
+- **Desuscribir:** baja de un clic (RFC 8058) en segundo plano; enlaces y mails de a uno, con confirmación. Verifica en el siguiente escaneo si la empresa dejó de escribir.
+- **Pedir borrado:** carta con código `[TMD-…]` en el asunto; el destinatario sale del catálogo argentino (29 empresas con su canal oficial y la fuente), de bases abiertas o de los remitentes. Plantillas orientativas, no asesoramiento legal.
+- **Seguimiento:** encuentra tus cartas en Enviados, detecta respuestas y rebotes, controla el plazo legal y arma la denuncia ante la AAIP.
+- **Árbol seco:** las empresas podadas, coloreadas por el estado del borrado.
+- **Hackeos:** a pedido, cruza tus empresas con la lista pública de Have I Been Pwned.
+- **Respaldo:** todo vive en tu navegador; informe `.csv` y respaldo `.json`.
+
+## Para quien quiera sumar
+
+Está pensado para que alguien más lo pueda continuar. Por dónde empezar:
+
+- `src/App.tsx` arma todo (y está grande: partirlo es una buena primera contribución). `src/modelo/` tiene la lógica pura y testeada; `src/interfaz/` los paneles; `src/escena/` el 3D; `src/escaneo/` y `src/conexiones/` la lectura de mails. Mapa completo en [docs/ARQUITECTURA.md](docs/ARQUITECTURA.md).
+- `npm test` corre ~140 pruebas; `npm run build:demo` genera la demo en un solo HTML.
+- El catálogo está en `src/datos/catalogo/entidades.json`: cada empresa con `canales`, `fuente_url` y `verificado_el`. Sumar o corregir empresas no requiere programar.
+
+Ideas que quedaron pendientes, de más simple a más ambiciosa:
+
+1. Control mensual del catálogo (GitHub Actions que revisa que cada `fuente_url` siga mostrando el mail y abre un issue si cambió) y aviso en la app si un dato tiene más de un año.
+2. Rama fija de **data brokers** (Veraz, Nosis y otros), aunque no te escriban.
+3. Recordatorio para repetir pedidos cada pocos meses.
+4. Leer exportaciones de Outlook (`.pst`) o archivos `.eml`.
+5. Envío opcional desde tu Gmail (`gmail.send`), como hace Mine, sin pasar por servidores.
+6. Verificación de la app en Google (dominio propio, política de privacidad, video) para que cualquiera pueda conectar Gmail.
+7. Pipeline de seguridad (CodeQL, dependencias, secretos) y un `SECURITY.md` con el modelo de amenazas.
 
 ## Bases abiertas que usamos
 
@@ -137,7 +158,7 @@ src/
 - [JustDeleteMe](https://github.com/jdm-contrib/jdm) (MIT): enlaces directos para borrar cuentas.
 - [Have I Been Pwned](https://haveibeenpwned.com/) (CC BY 4.0): filtraciones conocidas de cada empresa. Se bajan solo si tocás el botón; la app nunca manda tu mail.
 
-Vienen dentro del sitio (la app no las consulta por internet). Detalle y cómo regenerarlas en [src/datos/fuentes/ATRIBUCION.md](src/datos/fuentes/ATRIBUCION.md).
+Las dos primeras vienen dentro del sitio; la de HIBP se baja solo a pedido. Detalle y cómo regenerarlas en [src/datos/fuentes/ATRIBUCION.md](src/datos/fuentes/ATRIBUCION.md).
 
 ## Contribuir
 

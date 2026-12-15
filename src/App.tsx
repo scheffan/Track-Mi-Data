@@ -23,6 +23,8 @@ import { aplicarFiltraciones, bajarFiltraciones, leerFiltracionesGuardadas, URL_
 import { cambiosEntre, filasSeguimiento, fotografiar, resumir, TEXTO_CAMBIO, type Cambio, type Foto } from "./modelo/seguimiento";
 import { Seguimiento } from "./interfaz/Seguimiento";
 import { ImportarCorreo } from "./interfaz/ImportarCorreo";
+import { Bienvenida } from "./interfaz/Bienvenida";
+import { bienvenidaVista } from "./modelo/bienvenida";
 import { escanearArchivo } from "./escaneo/escanear";
 import { clasificarRespuesta, codigoCarta, type Clasificacion } from "./modelo/correspondencia";
 import type { Accion, Plantilla } from "./modelo/esquemas";
@@ -87,6 +89,8 @@ export default function App() {
   });
   const cancelar = useRef(false);
   const [importar, setImportar] = useState(false);
+  // Primera visita (sin árbol propio): explica la app en tres pasos.
+  const [bienvenida, setBienvenida] = useState(() => !bienvenidaVista() && !cargarMiArbol());
 
   const { catalogo, datos, remitenteDe } = useMemo(() => {
     if (modo === "mio" && miArbol) return armarMiArbol(miArbol, catalogoReal);
@@ -575,6 +579,7 @@ export default function App() {
         <Desplegable etiqueta="Ver">
           {(cerrar) => (
             <>
+              <button className="boton chico" onClick={() => { setBienvenida(true); cerrar(); }}>Cómo se usa</button>
               {podadas > 0 && (
                 <>
                   <p className="titulo-menu">Árbol</p>
@@ -661,6 +666,16 @@ export default function App() {
         )}
         <input ref={archivoRespaldo} type="file" accept="application/json,.json" hidden onChange={(e) => { importarRespaldo(e.target.files?.[0]); e.target.value = ""; }} />
       </div>
+
+      {bienvenida && (
+        <Bienvenida
+          gmailDisponible={gmailAqui}
+          onGmail={conectarGmail}
+          onArchivo={() => setImportar(true)}
+          onEjemplo={() => cambiarModo("demo")}
+          onCerrar={() => setBienvenida(false)}
+        />
+      )}
 
       {importar && <ImportarCorreo onArchivo={usarArchivo} onCerrar={() => setImportar(false)} ocupado={!!(escaneo && !escaneo.error && !escaneo.resumen)} />}
 
